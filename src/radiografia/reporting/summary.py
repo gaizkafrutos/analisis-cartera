@@ -21,7 +21,6 @@ from pydantic import BaseModel, ConfigDict
 from radiografia.analytics.costs import CostsResult
 from radiografia.analytics.fund_breakdown import CASH_LABEL
 from radiografia.analytics.lookthrough import LookThroughResult
-from radiografia.analytics.returns import ReturnsResult
 from radiografia.analytics.risk import WARNING_LOW_EQUITY_SHARE_FOR_BETA, RiskResult
 from radiografia.data.datasets import DatasetKey
 from radiografia.domain.metrics import BreakdownResult, MetricResult, MetricStatus
@@ -306,7 +305,6 @@ def build_summary(
     portfolio: Portfolio,
     costs: CostsResult,
     lookthrough: LookThroughResult,
-    returns: ReturnsResult,
     risk: RiskResult,
     fund_names: dict[str, str],
     reference: LookThroughResult | None = None,

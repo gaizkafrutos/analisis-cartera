@@ -73,11 +73,11 @@ def _summary(*rows):
         [RawPosition(identifier=i, amount_eur=a) for i, a in rows], index
     ).portfolio
     lookthrough = compute_lookthrough(portfolio, FUNDS, HOLDINGS, AS_OF)
-    returns, series = compute_returns(portfolio, FUNDS, None, None, None)
+    _, series = compute_returns(portfolio, FUNDS, None, None, None)
     risk = compute_risk(series, portfolio.total_eur, None, None, None, 1.0)
     costs = compute_costs(portfolio, FUNDS)
     names = {isin: f.name for isin, f in FUNDS.items()}
-    return sm.build_summary(portfolio, costs, lookthrough, returns, risk, names)
+    return sm.build_summary(portfolio, costs, lookthrough, risk, names)
 
 
 def _texts(summary):

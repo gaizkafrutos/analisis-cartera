@@ -31,7 +31,6 @@ PARTIAL_COVERAGE_NOTE = (
     "Calculado sobre el {covered} de tu cartera; {missing} no se incluyen en este cálculo "
     "(el motivo se indica en cada sección)."
 )
-NOT_AVAILABLE_NOTE = "Ninguna posición de tu cartera está en el universo analizado."
 HEDGED_LABEL = "cubierto en divisa"
 
 

@@ -355,7 +355,6 @@ def analyze(
             portfolio,
             costs,
             lookthrough,
-            returns,
             risk,
             names,
             reference,

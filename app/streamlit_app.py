@@ -15,6 +15,9 @@ import hashlib
 import html
 import math
 from collections.abc import Callable
+from dataclasses import dataclass, field
+from datetime import date
+from functools import partial
 from pathlib import Path
 from urllib.parse import quote
 
@@ -22,7 +25,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from radiografia.reload import refresh_if_changed
+from radiografia.reload import loaded_stamp, refresh_if_changed
 
 refresh_if_changed()  # after a deployment, load the new package code (radiografia/reload.py)
 
@@ -30,7 +33,12 @@ from radiografia import service
 from radiografia.analytics.costs import CostLine
 from radiografia.analytics.risk import EPISODE_DRAWDOWNS, EpisodeDrawdown, ProfilePoint
 from radiografia.domain.metrics import BreakdownResult, MetricResult, MetricStatus
-from radiografia.domain.portfolio import CoverageStatus, PortfolioInputResult, RawPosition
+from radiografia.domain.portfolio import (
+    CoverageStatus,
+    Portfolio,
+    PortfolioInputResult,
+    RawPosition,
+)
 from radiografia.reporting import input_messages as im
 from radiografia.reporting import texts
 from radiografia.reporting.formatting import (
@@ -218,6 +226,58 @@ def chart_layout(figure: go.Figure, height: int, **layout) -> go.Figure:
     return figure
 
 
+# --- analysis, kept between reruns -------------------------------------------------------------
+#
+# Streamlit runs this whole script again on every click. Two places keep what is already done:
+# - the example portfolios (public, the same for everyone): st.cache_resource, shared by sessions;
+# - the user's own portfolio: only the latest one and only in their session (CLAUDE.md,
+#   "Privacidad"). It must never reach a shared cache.
+
+
+@dataclass
+class Analysis:
+    report: service.AnalysisReport
+    charts: dict[str, go.Figure] = field(default_factory=dict)
+    """Figures already built from this report."""
+
+
+@st.cache_resource(max_entries=12, show_spinner=False)
+def example_analysis(
+    example: str, dataset: str, stamp: float | None, snapshot_id: int, today: date
+) -> Analysis:
+    """Shared between sessions: it takes the example's key, never a portfolio. `stamp`,
+    `snapshot_id` and `today` are only part of the key: new code, new data or a new day (the age
+    of the data is shown) mean a new analysis."""
+    data = service.DATASETS[dataset]
+    csv = service.example_portfolio_csv(example, data)
+    portfolio = service.read_portfolio_csv(csv, service.get_universe(data)).portfolio
+    return Analysis(service.analyze(portfolio, source=data, today=today))
+
+
+def analysis_of(portfolio: Portfolio, data: service.Dataset, uploaded=None) -> Analysis:
+    """The analysis of this portfolio, computed only if something it depends on has changed."""
+    snapshot = uploaded.snapshot if uploaded is not None else service.get_snapshot(data)
+    stamp, today = loaded_stamp(), date.today()
+    if uploaded is None and st.session_state["mode"] == MODE_EXAMPLE:
+        title = st.session_state["example"]
+        example = next(e.key for e in service.examples(data) if e.title == title)
+        return example_analysis(example, data.key.value, stamp, id(snapshot), today)
+    key = (portfolio, data.key, stamp, id(snapshot), today)
+    kept = st.session_state.get("own_analysis")
+    if kept is None or kept["key"] != key:
+        report = service.analyze(portfolio, snapshot=snapshot, source=data, today=today)
+        # `snapshot` is kept too: while it is alive no other object can have its id
+        kept = {"key": key, "snapshot": snapshot, "analysis": Analysis(report)}
+        st.session_state["own_analysis"] = kept
+    return kept["analysis"]
+
+
+def draw(analysis: Analysis, key: str, build: Callable[[], go.Figure]) -> None:
+    if key not in analysis.charts:
+        analysis.charts[key] = build()
+    st.plotly_chart(analysis.charts[key], config=CHART_CONFIG, width="stretch", key=key)
+
+
 # --- input ------------------------------------------------------------------------------------
 
 
@@ -315,6 +375,7 @@ def holdings_files(portfolio) -> service.UploadedData:
     funds = sorted(universe.funds.values(), key=lambda f: f.name)
     names = {f.isin: f"{short_fund_name(f.name)} · {f.isin}" for f in funds}
     assigned: dict[str, object] = {}
+    file_of: dict[str, tuple] = {}
     # each file is read once per session (not on every rerun); only this session's memory
     previous = st.session_state.get("holdings_read", {})
     parsed: dict[tuple[str, int, str], object] = {}
@@ -342,8 +403,18 @@ def holdings_files(portfolio) -> service.UploadedData:
             if isin in assigned:
                 st.warning(texts.UPLOAD_DUPLICATE.format(fund=names[isin]))
             assigned[isin] = upload
+            file_of[isin] = key
     st.session_state["holdings_read"] = parsed
-    uploaded = service.snapshot_from_uploads(assigned, universe)
+    # joined again only if a file or its fund changed, so the analysis can tell nothing did
+    kept = st.session_state.get("holdings_joined")
+    joined_key = (loaded_stamp(), file_of)
+    if kept is None or kept["key"] != joined_key:
+        kept = {
+            "key": joined_key,
+            "uploaded": service.snapshot_from_uploads(assigned, universe),
+        }
+        st.session_state["holdings_joined"] = kept
+    uploaded = kept["uploaded"]
     for isin, problem in uploaded.problems:
         st.warning(f"**{names.get(isin, isin)}**: {im.UPLOAD_PROBLEM_MESSAGES[problem]}")
     if not st.session_state.get("holdings_uploads"):
@@ -442,12 +513,12 @@ def metric_card(column, metric: MetricResult, value_text: str) -> None:
     column.caption(text.one_liner)
 
 
-def bar_chart(
+def bar_figure(
     breakdown: BreakdownResult,
     reference: BreakdownResult | None,
     name: Callable[[str], str],
     n: int = 8,
-) -> None:
+) -> go.Figure:
     """Your share per row as a bar; the world market's share as a blue tick on the same scale."""
     ref_items = (
         reference.items
@@ -498,7 +569,7 @@ def bar_chart(
         cliponaxis=False,
     )
     top = max(ends)
-    chart_layout(
+    return chart_layout(
         figure,
         height=70 + 34 * len(rows),
         margin={"l": 0, "r": 48, "t": 30, "b": 0},
@@ -507,7 +578,6 @@ def bar_chart(
         bargap=0.38,
         showlegend=ref_items is not None,
     )
-    st.plotly_chart(figure, config=CHART_CONFIG, width="stretch")
 
 
 def not_available(metric: MetricResult | BreakdownResult) -> bool:
@@ -625,7 +695,8 @@ def versus(report: service.AnalysisReport) -> None:
     st.caption(texts.VERSUS_NOTE)
 
 
-def show_exposure(report: service.AnalysisReport) -> None:
+def show_exposure(analysis: Analysis) -> None:
+    report = analysis.report
     lt, ref = report.lookthrough, report.reference
     twin_sources(report)
     versus(report)
@@ -640,7 +711,7 @@ def show_exposure(report: service.AnalysisReport) -> None:
         if not_available(breakdown):
             continue
         coverage_note(breakdown)
-        bar_chart(breakdown, reference, name)
+        draw(analysis, f"chart_{breakdown.key}", partial(bar_figure, breakdown, reference, name))
         explain(
             [breakdown],
             texts.DATASET_TEXTS[report.dataset].reference_mark if reference else None,
@@ -696,7 +767,7 @@ def show_concentration(report: service.AnalysisReport) -> None:
     explain([shared])
 
 
-def episode_chart(episodes: list[EpisodeDrawdown]) -> None:
+def episode_figure(episodes: list[EpisodeDrawdown]) -> go.Figure:
     labels = [e.label.replace(" (", "<br>(") for e in episodes]
     figure = go.Figure()
     for name, color, values in (
@@ -725,11 +796,10 @@ def episode_chart(episodes: list[EpisodeDrawdown]) -> None:
         xaxis={"side": "top", "fixedrange": True, "tickfont": {"size": 14, "color": INK}},
         yaxis={"visible": False, "range": [deepest * 1.3, 0], "fixedrange": True},
     )
-    figure.update_layout(legend={"y": -0.04, "yanchor": "top"})
-    st.plotly_chart(figure, config=CHART_CONFIG, width="stretch")
+    return figure.update_layout(legend={"y": -0.04, "yanchor": "top"})
 
 
-def profile_chart(profile: tuple[ProfilePoint, ...], episodes: list[EpisodeDrawdown]) -> None:
+def profile_figure(profile: tuple[ProfilePoint, ...], episodes: list[EpisodeDrawdown]) -> go.Figure:
     """Elevation-profile style: how far below its previous peak each line was, week by week."""
     days = [p.day for p in profile]
     mine = [p.portfolio * 100 for p in profile]
@@ -763,7 +833,7 @@ def profile_chart(profile: tuple[ProfilePoint, ...], episodes: list[EpisodeDrawd
         hovertemplate=PORTFOLIO_LABEL + ": %{customdata}<extra></extra>",
     )
     deepest = min([*mine, *(w for w in world if w is not None)])
-    chart_layout(
+    return chart_layout(
         figure,
         height=300,
         hovermode="x unified",
@@ -779,7 +849,6 @@ def profile_chart(profile: tuple[ProfilePoint, ...], episodes: list[EpisodeDrawd
             "fixedrange": True,
         },
     )
-    st.plotly_chart(figure, config=CHART_CONFIG, width="stretch")
 
 
 def technical_line(metric: MetricResult, value_text: str, note: str | None = None) -> None:
@@ -789,7 +858,8 @@ def technical_line(metric: MetricResult, value_text: str, note: str | None = Non
         st.caption(note)
 
 
-def show_risk(report: service.AnalysisReport) -> None:
+def show_risk(analysis: Analysis) -> None:
+    report = analysis.report
     risk = report.risk
     if not_available(risk.volatility):
         return
@@ -799,7 +869,7 @@ def show_risk(report: service.AnalysisReport) -> None:
     st.caption(title.one_liner)
     episodes = [e for e in risk.episodes if e.portfolio is not None]
     if episodes:
-        episode_chart(episodes)
+        draw(analysis, "chart_episodes", partial(episode_figure, episodes))
     else:
         st.info(
             "Alguno de tus ETFs no existía en 2020 ni en 2022: no hay ningún episodio completo "
@@ -807,7 +877,7 @@ def show_risk(report: service.AnalysisReport) -> None:
         )
     if risk.profile:
         st.markdown("**Todo el periodo: cuánto estaba por debajo de su máximo cada día**")
-        profile_chart(risk.profile, episodes)
+        draw(analysis, "chart_profile", partial(profile_figure, risk.profile, episodes))
     coverage_note(risk.volatility)
     explain([], keys=(EPISODE_DRAWDOWNS,))
 
@@ -866,7 +936,8 @@ def show_risk(report: service.AnalysisReport) -> None:
             st.markdown(f"**Alpha.** {texts.WARNING_TEXTS[risk.alpha.warnings[0]]}")
 
 
-def show_details(report: service.AnalysisReport) -> None:
+def show_details(analysis: Analysis) -> None:
+    report = analysis.report
     st.header("3. En detalle")
     costs, exposure, concentration, risk = st.tabs(
         ["Costes", "Exposición", "Concentración", "Riesgo"]
@@ -874,11 +945,11 @@ def show_details(report: service.AnalysisReport) -> None:
     with costs:
         show_costs(report)
     with exposure:
-        show_exposure(report)
+        show_exposure(analysis)
     with concentration:
         show_concentration(report)
     with risk:
-        show_risk(report)
+        show_risk(analysis)
     st.caption(texts.DATASET_TEXTS[report.dataset].disclaimer)
 
 
@@ -933,13 +1004,12 @@ def main() -> None:
     data = source()
     if data.key is service.DatasetKey.UPLOAD:
         uploaded = holdings_files(result.portfolio if ready else None)
-        if ready:
-            report = service.analyze(result.portfolio, snapshot=uploaded.snapshot, source=data)
-    elif ready:
-        report = service.analyze(result.portfolio, source=data)
+    else:
+        uploaded = None
     if ready:
-        show_summary(report)
-        show_details(report)
+        analysis = analysis_of(result.portfolio, data, uploaded)
+        show_summary(analysis.report)
+        show_details(analysis)
 
     with st.container(key="footer"):
         st.button(f":material/info: {texts.ABOUT_BUTTON}", key="about_open", on_click=open_about)

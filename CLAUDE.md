@@ -198,6 +198,9 @@ y cada usuario descarga los suyos. Nunca servir datos de iShares en público.
 - Las carteras de usuario **no se guardan**: ni en disco, ni en base de datos, ni en logs, ni en
   analítica. Todo se procesa en memoria dentro de la sesión.
 - No se envían datos de la cartera a servicios externos.
+- Las cachés compartidas entre sesiones (`st.cache_resource`) solo guardan las carteras de ejemplo,
+  que son públicas. La cartera del usuario, su análisis y sus ficheros van en `st.session_state`
+  (`tests/e2e/test_analysis_cache.py` lo comprueba).
 
 ## Regulación y lenguaje
 - Nunca "deberías", "te recomendamos", "vende/compra". Describir hechos de la cartera.

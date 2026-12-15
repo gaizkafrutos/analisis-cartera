@@ -25,6 +25,12 @@ def source_stamp(root: Path | None = None) -> float:
     return max(path.stat().st_mtime for path in root.rglob("*.py"))
 
 
+def loaded_stamp() -> float | None:
+    """Stamp of the package code now in memory. Part of the key of every cached result, so an
+    object built by the code of a previous deployment is never reused."""
+    return getattr(sys.modules[PACKAGE], _STAMP, None)
+
+
 def refresh_if_changed() -> bool:
     """Drop the package from memory if its files changed since import. True if it did."""
     package = sys.modules[PACKAGE]

@@ -71,6 +71,5 @@ La pareja siena/azul es fija: el lector aprende una vez que naranja es lo suyo y
   son decorativos y no se leen.
 
 ## Pendiente
-- Las capturas del README son del diseño anterior.
 - Revisión de diseño hecha en el propio hilo (dos rondas de capturas en escritorio y móvil); no
   hubo revisor independiente.

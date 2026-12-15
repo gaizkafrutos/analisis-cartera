@@ -200,7 +200,7 @@ def currency_point(lookthrough: LookThroughResult) -> SummaryPoint | None:
         if partial:
             text = (
                 f"Solo hay datos de divisa del {covered} de tu cartera, y esa parte está "
-                f"prácticamente toda en euros. Del resto no hay datos."
+                f"prácticamente toda en euros."
             )
         return SummaryPoint(topic=Topic.CURRENCY, text=text)
     top = foreign[0]

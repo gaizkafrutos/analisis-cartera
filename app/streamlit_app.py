@@ -882,6 +882,22 @@ def show_details(report: service.AnalysisReport) -> None:
     st.caption(texts.DATASET_TEXTS[report.dataset].disclaimer)
 
 
+def page_setup(page: str) -> None:
+    """What Streamlit has no option for: declare the page as Spanish (screen readers pick the
+    voice from it) and start each page at the top instead of at the previous scroll position.
+
+    Our own fixed script, no user data in it. The page name makes the script different on each
+    page, so the browser runs it when the page changes and not on every rerun.
+    """
+    st.html(
+        f"""<script data-page="{page}">
+        document.documentElement.lang = "es";
+        document.querySelector('[data-testid="stMain"]')?.scrollTo(0, 0);
+        </script>""",
+        unsafe_allow_javascript=True,
+    )
+
+
 def open_about() -> None:
     st.session_state["page"] = "about"
 
@@ -906,8 +922,10 @@ def keep_choices() -> None:
 
 def main() -> None:
     keep_choices()
+    page = "about" if st.session_state.get("page") == "about" else "analysis"
+    page_setup(page)
     masthead()
-    if st.session_state.get("page") == "about":
+    if page == "about":
         about_page()
         return
     result = read_input()

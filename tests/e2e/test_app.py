@@ -90,6 +90,17 @@ def test_without_snapshot_the_app_degrades_gracefully(app, monkeypatch):
     assert any("No disponible" in info.value for info in app.info)
 
 
+def test_page_is_declared_in_spanish_and_each_page_starts_at_the_top(app):
+    def setup_script():
+        return next(b.body for b in app.get("html") if "documentElement.lang" in b.body)
+
+    analysis = setup_script()
+    assert 'lang = "es"' in analysis and "scrollTo(0, 0)" in analysis
+    app.button(key="about_open").click().run()
+    # a different script per page: the browser only runs it again when the page changes
+    assert setup_script() != analysis
+
+
 def test_about_page_explains_the_data_and_keeps_the_choices(app):
     from radiografia.reporting.texts import ABOUT_BUTTON, BACK_BUTTON
 

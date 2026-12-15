@@ -21,7 +21,6 @@ from pydantic import BaseModel, ConfigDict
 from radiografia.analytics.costs import CostsResult
 from radiografia.analytics.fund_breakdown import CASH_LABEL
 from radiografia.analytics.lookthrough import LookThroughResult
-from radiografia.analytics.returns import ReturnsResult
 from radiografia.analytics.risk import WARNING_LOW_EQUITY_SHARE_FOR_BETA, RiskResult
 from radiografia.data.datasets import DatasetKey
 from radiografia.domain.metrics import BreakdownResult, MetricResult, MetricStatus
@@ -186,19 +185,29 @@ def geography_point(
 
 
 def currency_point(lookthrough: LookThroughResult) -> SummaryPoint | None:
+    """The percentages are shares of the part with currency data: when that is not the whole
+    portfolio (e.g. holdings files still missing), the sentence says which part it describes."""
     currency = lookthrough.currency
     if not currency.items:
         return None
     foreign = [item for item in currency.items if item.label != "EUR"]
     eur = _weight(currency, "EUR") or 0.0
+    partial = currency.status is MetricStatus.PARTIAL
+    covered = _pct(currency.coverage.covered_weight)
     if not foreign:
-        return SummaryPoint(
-            topic=Topic.CURRENCY,
-            text="Prácticamente toda tu cartera analizada está en euros.",
-        )
+        text = "Prácticamente toda tu cartera está en euros."
+        if partial:
+            text = (
+                f"Solo hay datos de divisa del {covered} de tu cartera, y esa parte está "
+                f"prácticamente toda en euros."
+            )
+        return SummaryPoint(topic=Topic.CURRENCY, text=text)
     top = foreign[0]
+    whole = (
+        f"la parte con datos de divisa (el {covered} de tu cartera)" if partial else "tu cartera"
+    )
     text = (
-        f"Aunque compres en euros, el {_pct(top.weight)} de tu cartera depende del "
+        f"Aunque compres en euros, el {_pct(top.weight)} de {whole} depende del "
         f"{_currency(top.label)}: si el {_currency(top.label)} baja frente al euro, esa parte "
         f"vale menos en euros."
     )
@@ -220,8 +229,8 @@ def concentration_point(lookthrough: LookThroughResult) -> SummaryPoint | None:
     )
     if _ok(lookthrough.effective_companies) and lookthrough.companies_count:
         text += (
-            f" Tienes {format_number(lookthrough.companies_count, 0)} empresas, pero tu "
-            f"concentración equivale a tener "
+            f" Tienes {format_number(lookthrough.companies_count, 0)} empresas, pero, por lo que "
+            f"pesan las mayores, es como tener "
             f"{format_number(lookthrough.effective_companies.value, 0)} a partes iguales."
         )
     return SummaryPoint(topic=Topic.CONCENTRATION, text=text)
@@ -296,7 +305,6 @@ def build_summary(
     portfolio: Portfolio,
     costs: CostsResult,
     lookthrough: LookThroughResult,
-    returns: ReturnsResult,
     risk: RiskResult,
     fund_names: dict[str, str],
     reference: LookThroughResult | None = None,

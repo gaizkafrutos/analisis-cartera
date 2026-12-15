@@ -9,16 +9,7 @@ Each UCITS ETF's composition is that of the US ETF tracking the same index, from
 
 import os
 import runpy
-import sys
 from pathlib import Path
 
-APP_DIR = Path(__file__).resolve().parent
-
-try:
-    import radiografia  # noqa: F401  (installed with pip install -e . when run locally)
-except ModuleNotFoundError:
-    # the deployment installs only requirements.txt: use the package from the repository
-    sys.path.insert(0, str(APP_DIR.parent / "src"))
-
 os.environ["RADIOGRAFIA_DATA"] = "public"
-runpy.run_path(str(APP_DIR / "streamlit_app.py"), run_name="__main__")
+runpy.run_path(str(Path(__file__).with_name("streamlit_app.py")), run_name="__main__")

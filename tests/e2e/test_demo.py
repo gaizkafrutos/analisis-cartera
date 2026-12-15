@@ -18,7 +18,8 @@ from radiografia.data import datasets
 from radiografia.data.datasets import DATASET_ENV, DEMO, REAL, DatasetKey
 from radiografia.data.snapshots import HOLDINGS_FILE, NAVS_FILE
 from radiografia.domain.metrics import MetricStatus
-from radiografia.reporting.texts import DEMO_NOTICE, DEMO_STAMP, VERSUS_TITLE
+from radiografia.reporting.formatting import format_percent
+from radiografia.reporting.texts import DATASET_TEXTS, DEMO_NOTICE, DEMO_STAMP, VERSUS_TITLE
 
 ROOT = Path(__file__).resolve().parents[2]
 DEMO_APP = str(ROOT / "app" / "demo.py")
@@ -141,7 +142,10 @@ def test_demo_app_runs_and_is_stamped():
         assert VERSUS_TITLE in html_blocks  # side by side with the (fictitious) world market
         assert not app.warning  # invented dates are never flagged as old
         captions = " ".join(caption.value for caption in app.caption)
-        assert captions.count(DEMO_NOTICE) >= 2  # summary and details
+        # the full notice is at the top; each results section repeats it in a few words
+        note = DATASET_TEXTS[DatasetKey.DEMO].section_note
+        assert "No es asesoramiento" in note and "inventados" in note
+        assert captions.count(note) >= 2  # summary and details
         assert "sintéticos" in captions  # footer credits, no third-party data named
         metrics = {metric.label: metric.value for metric in app.metric}
         assert metrics["Coste anual estimado"] == "16,70 € / año"
@@ -150,3 +154,12 @@ def test_demo_app_runs_and_is_stamped():
         import os
 
         os.environ.pop(DATASET_ENV, None)
+
+
+def test_every_chart_has_a_text_alternative_with_its_figures(demo):
+    app = AppTest.from_file(DEMO_APP, default_timeout=60).run()
+    alts = [chart.proto.alt for chart in app.get("plotly_chart")]
+    assert len(alts) == 5 and all(alts)
+    report = _report("global")
+    top = report.lookthrough.geography.items[0].weight
+    assert f"Tu cartera: {format_percent(top, 1)}; Mercado mundial: " in alts[0]

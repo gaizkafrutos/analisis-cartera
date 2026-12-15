@@ -13,6 +13,7 @@ from radiografia.domain.metrics import BreakdownItem, BreakdownResult
 
 if TYPE_CHECKING:
     from radiografia.analytics.lookthrough import LookThroughResult
+    from radiografia.domain.portfolio import Portfolio
 
 CASH_NAME = "Liquidez y derivados"
 REST_NAME = "Resto"
@@ -131,6 +132,14 @@ def _weight_of(breakdown: BreakdownResult, label: str) -> float | None:
     if not breakdown.items:
         return None
     return next((item.weight for item in breakdown.items if item.label == label), 0.0)
+
+
+def composition_weight(portfolio: Portfolio, lookthrough: LookThroughResult) -> float | None:
+    """Share of the portfolio whose funds can be opened or are bonds, when some recognised fund
+    has no holdings (its file is missing). None when no holdings are missing: then "analysed"
+    means the same for costs and for composition."""
+    missing = sum(u.weight for u in lookthrough.uncovered if u.reason == "holdings_not_available")
+    return max(0.0, portfolio.covered_weight - missing) if missing > 0 else None
 
 
 def versus_rows(

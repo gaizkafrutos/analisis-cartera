@@ -1,8 +1,10 @@
 # Runtime dependencies for the public demo (Streamlit Community Cloud, main file app/demo.py).
 # Same list as [project.dependencies] in pyproject.toml; tests/unit/test_requirements.py keeps
 # them in sync. Locally, install the package instead: pip install -e ".[dev]"
+# Streamlit is held to one minor version: app/style.css styles its components, and 1.67 already
+# renamed the tabs' internals. To move to a newer one, see docs/DESPLIEGUE.md.
 numpy>=2.0
 pandas>=2.2
 pydantic>=2.7
-streamlit>=1.39
+streamlit>=1.67,<1.68
 plotly>=5.24

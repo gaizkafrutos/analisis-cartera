@@ -49,8 +49,8 @@ Mucha gente compra varios ETFs "para diversificar" sin saber que:
    solapados), un CSV (formato de Excel en español o en inglés) o un formulario. Un ISIN con
    errata se detecta por su dígito de control; un ETF fuera del universo se marca como "no
    cubierto" con su peso, sin inventar nada.
-2. **Lo esencial:** la cartela de datos (cuánto se ha analizado, de qué fecha son las posiciones
-   y un aviso si tienen más de un mes) y un resumen en frases generado con plantillas.
+2. **Lo esencial:** un resumen en frases, generado con plantillas, junto a la cartela de datos
+   (cuánto se ha analizado, de qué fecha son las posiciones y un aviso si tienen más de un mes).
 3. **En detalle**, en cuatro pestañas:
    - **Costes:** TER ponderado, coste anual en euros y diferencia real con el índice.
    - **Exposición:** tu cartera frente al mercado mundial en cuatro cifras, y el desglose por
@@ -67,9 +67,9 @@ Mucha gente compra varios ETFs "para diversificar" sin saber que:
 Cada cifra lleva una explicación de una línea y un desplegable con cómo se calcula, sus
 limitaciones, el periodo y la fecha del dato. Funciona en el móvil.
 
-| Tu cartera | Resumen | Exposición | Riesgo | Móvil |
+| Cartera y resumen | Exposición | Concentración | Riesgo | Móvil |
 |---|---|---|---|---|
-| ![Tu cartera](docs/img/1_cartera.png) | ![Resumen](docs/img/2_resumen.png) | ![Exposición](docs/img/3_exposicion.png) | ![Riesgo](docs/img/4_riesgo.png) | ![Móvil](docs/img/movil_resumen.png) |
+| ![Tu cartera y lo esencial](docs/img/1_analisis.png) | ![Exposición](docs/img/2_exposicion.png) | ![Concentración](docs/img/3_concentracion.png) | ![Riesgo](docs/img/4_riesgo.png) | ![Móvil](docs/img/movil_resumen.png) |
 
 ## Datos: por qué no hay una URL pública con datos reales
 
@@ -130,7 +130,7 @@ Tests:
 .venv\Scripts\python -m pytest -m validation
 ```
 
-El primero son los tests de la CI (325, sin red ni datos externos; con la demo y los datos
+El primero son los tests de la CI (335, sin red ni datos externos; con la demo y los datos
 públicos de la SEC recorren todas las secciones de principio a fin). El segundo es la
 validación contra las gestoras (71 tests) y **necesita datos reales locales**: la copia de
 iShares que descargan los scripts y, para Xtrackers, Amundi y SPDR, un fichero de posiciones de
@@ -152,6 +152,9 @@ src/radiografia/                         ▼
   service.py   analyze(cartera) -> AnalysisReport   ← único punto de entrada
                                          │
 app/streamlit_app.py ── solo presentación ┘   (app/demo.py y app/public.py la reutilizan)
+  navigation.py  lista de páginas
+  views/       páginas completas (análisis, acerca de los datos)
+  sections/    piezas del análisis: entrada, resumen, costes, exposición, concentración, riesgo
 ```
 
 - **Motor en Python separado de la interfaz.** La app no calcula nada; todo sale de
@@ -275,5 +278,5 @@ next to the world market. It does not give investment advice or recommendations.
   mode approximates each ETF with the SEC filings of the US ETF tracking the same index.
 - **Validation:** results are checked against what issuers publish (country and sector
   breakdowns, yearly returns, 3-year volatility), with tolerances derived from their rounding;
-  325 CI tests plus 71 validation tests that need local data.
+  335 CI tests plus 71 validation tests that need local data.
 - **Licence:** MIT for the code; third-party data are not covered.

@@ -1,4 +1,4 @@
-"""Choices of this session: which data, how the portfolio is entered and which page is open."""
+"""Choices of this session: which data, how the portfolio is entered and which page to open."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from radiografia.reporting import texts
 MODE_EXAMPLE = "Ejemplo"
 MODE_CSV = "Subir CSV"
 MODE_FORM = "Escribir a mano"
+PAGES = "pages"
 
 
 def source() -> service.Dataset:
@@ -31,9 +32,6 @@ def keep_choices() -> None:
             st.session_state[key] = st.session_state[key]
 
 
-def open_about() -> None:
-    st.session_state["page"] = "about"
-
-
-def close_about() -> None:
-    st.session_state["page"] = "analysis"
+def go_to(page: str) -> None:
+    """Open another page of `navigation.py` (a new run starts there at once)."""
+    st.switch_page(st.session_state[PAGES][page])

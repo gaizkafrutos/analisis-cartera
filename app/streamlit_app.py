@@ -3,8 +3,9 @@
 Presentation only (CLAUDE.md): every number comes from `radiografia.service`; every text from
 `radiografia.reporting`. Nothing is stored: the portfolio lives in this session's memory.
 
-Where things are: `views/` full pages, `sections/` the pieces of the analysis page, `charts.py`
-and `theme.py` what is drawn and in which colours (DESIGN.md), `style.css` the rest of the sheet.
+Where things are: `navigation.py` the list of pages, `views/` the pages, `sections/` the pieces of
+the analysis page, `charts.py` and `theme.py` what is drawn and in which colours (DESIGN.md),
+`style.css` the rest of the sheet.
 
 Run: .venv\\Scripts\\streamlit run app\\streamlit_app.py
 """
@@ -31,17 +32,14 @@ from radiografia.reload import refresh_if_changed
 
 refresh_if_changed()
 
+from app.navigation import current_page
 from app.session import keep_choices
 from app.sheet import masthead, page_setup
-from app.views import about, analysis
 
-VIEWS = {"analysis": analysis, "about": about}
-
-st.set_page_config(page_title="Radiografía de cartera", page_icon="🩻", layout="wide")
+st.set_page_config(page_icon="🩻", layout="wide")  # each page has its own title
 
 keep_choices()
-page = st.session_state.get("page")
-page = page if page in VIEWS else "analysis"
-page_setup(page)
+page = current_page()
+page_setup(page.url_path or "analysis")
 masthead()
-VIEWS[page].show()
+page.run()

@@ -4,12 +4,17 @@ from __future__ import annotations
 
 import streamlit as st
 
-from app.session import close_about, labels
+from app.session import go_to, labels
 from radiografia.reporting import texts
 
 
 def show() -> None:
-    st.button(f":material/arrow_back: {texts.BACK_BUTTON}", key="about_close", on_click=close_about)
+    back_button("about_close")
     st.markdown(texts.ABOUT_DATA)
     st.caption(f"Datos de esta sesión: {labels().sources}.")
-    st.button(f":material/arrow_back: {texts.BACK_BUTTON}", key="about_back", on_click=close_about)
+    back_button("about_back")
+
+
+def back_button(key: str) -> None:
+    if st.button(f":material/arrow_back: {texts.BACK_BUTTON}", key=key):
+        go_to("analysis")

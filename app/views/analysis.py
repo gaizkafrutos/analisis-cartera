@@ -12,7 +12,7 @@ from app.sections.holdings_upload import holdings_files
 from app.sections.portfolio_input import read_input, show_input_problems
 from app.sections.risk import show_risk
 from app.sections.summary import cartouche, show_summary
-from app.session import labels, open_about, source
+from app.session import go_to, labels, source
 from radiografia import service
 from radiografia.reporting import texts
 
@@ -42,7 +42,8 @@ def show() -> None:
         show_details(analysis)
 
     with st.container(key="footer"):
-        st.button(f":material/info: {texts.ABOUT_BUTTON}", key="about_open", on_click=open_about)
+        if st.button(f":material/info: {texts.ABOUT_BUTTON}", key="about_open"):
+            go_to("about")
         st.caption(texts.PRIVACY_NOTE)
         st.caption(labels().credits)
 

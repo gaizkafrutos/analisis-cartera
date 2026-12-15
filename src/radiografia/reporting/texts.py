@@ -22,6 +22,7 @@ DISCLAIMER = (
 )
 
 
+APP_TITLE = "Radiografía de cartera"
 APP_TAGLINE = "Qué tienes realmente en tu cartera de ETFs, explicado sin jerga."
 PRIVACY_NOTE = (
     "Tu cartera no se guarda: se procesa en memoria mientras tienes la página abierta y no se "

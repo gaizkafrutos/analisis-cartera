@@ -152,6 +152,7 @@ src/radiografia/                         ▼
   service.py   analyze(cartera) -> AnalysisReport   ← único punto de entrada
                                          │
 app/streamlit_app.py ── solo presentación ┘   (app/demo.py y app/public.py la reutilizan)
+  navigation.py  lista de páginas
   views/       páginas completas (análisis, acerca de los datos)
   sections/    piezas del análisis: entrada, resumen, costes, exposición, concentración, riesgo
 ```

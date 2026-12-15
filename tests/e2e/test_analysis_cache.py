@@ -2,11 +2,13 @@
 user's portfolio in the cache shared by every session (CLAUDE.md, "Privacidad")."""
 
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 import streamlit as st
 from streamlit.testing.v1 import AppTest
 
+from app.views import analysis
 from radiografia import service
 from radiografia.domain.portfolio import RawPosition
 
@@ -77,3 +79,15 @@ def test_a_cached_report_equals_a_fresh_one(analysed):
     app.run()
     kept = app.session_state["own_analysis"]["analysis"].report
     assert kept == service.analyze(analysed[-1], today=app.session_state["own_analysis"]["key"][-1])
+
+
+def test_charts_wait_only_on_the_first_visit(analysed, monkeypatch):
+    """The pause that lets the browser style the page first must not slow down later clicks."""
+    pauses = []
+    monkeypatch.setattr(analysis, "time", SimpleNamespace(sleep=pauses.append))
+    at = _new_session()
+    assert not at.exception
+    assert pauses == [analysis.HEAD_START]
+    at.selectbox(key="example").set_value("Muy concentrada").run()
+    assert not at.exception
+    assert pauses == [analysis.HEAD_START]

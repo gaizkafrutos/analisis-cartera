@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import time
+
 import streamlit as st
 
 from app.analysis_cache import Analysis, analysis_of
@@ -15,6 +17,8 @@ from app.sections.summary import cartouche, show_summary
 from app.session import go_to, labels, source
 from radiografia import service
 from radiografia.reporting import texts
+
+HEAD_START = 0.3  # seconds; see let_page_appear
 
 
 def show() -> None:
@@ -39,6 +43,7 @@ def show() -> None:
             with st.container(key="empty"):
                 st.markdown(texts.EMPTY_ANALYSIS)
     if analysis is not None:
+        let_page_appear()
         show_details(analysis)
 
     with st.container(key="footer"):
@@ -46,6 +51,17 @@ def show() -> None:
             go_to("about")
         st.caption(texts.PRIVACY_NOTE)
         st.caption(labels().credits)
+
+
+def let_page_appear() -> None:
+    """On the first visit, send the charts a moment later than the rest.
+
+    If everything arrives at once, the browser loads the chart library (megabytes) before it
+    applies our styles, and the page stays an unstyled skeleton for a second.
+    """
+    if "page_appeared" not in st.session_state:
+        st.session_state["page_appeared"] = True
+        time.sleep(HEAD_START)
 
 
 def show_details(analysis: Analysis) -> None:

@@ -54,7 +54,6 @@ a { text-underline-offset: 0.18em; }
 .sheet-head p.tagline {
   font-size: 1.12rem; line-height: 1.4; color: var(--ink-2); margin: 0.85rem 0 0; max-width: 24rem;
 }
-.sheet-head p.tagline em { font-style: italic; color: var(--water); }
 /* demo only: a surveyor's stamp, so a screenshot can never pass for real data */
 .sheet-head p.demo-stamp {
   display: inline-block; margin: 1rem 0 0; padding: 0.3rem 0.7rem 0.25rem;
@@ -71,7 +70,6 @@ a { text-underline-offset: 0.18em; }
 .st-key-disclaimer [data-testid="stMarkdownContainer"] p {
   font-size: 0.86rem; line-height: 1.45; color: var(--ink-2);
 }
-.st-key-disclaimer [data-testid="stAlertDynamicIcon"] { display: none; }
 
 /* --- cartouche: the title block of the analysed sheet --------------------------------------- */
 .cartouche {
@@ -145,17 +143,21 @@ table.versus .world { color: var(--water); text-align: right; }
 [data-testid="stMetricValue"] { font-family: var(--display); letter-spacing: -0.01em; color: var(--ink); }
 [data-testid="stCaptionContainer"] { color: var(--ink-2); opacity: 1; }
 
-/* --- tabs as the sheet index --------------------------------------------------------------- */
-[data-baseweb="tab-list"] { border-bottom: 1px solid var(--ink); }
-button[data-baseweb="tab"] p {
+/* --- tabs as the sheet index ---------------------------------------------------------------
+   Streamlit's own test ids and ARIA roles: its inner class names and libraries change between
+   versions (1.67 moved from BaseWeb to React Aria and silently dropped these styles). */
+[data-testid="stTabs"] [role="tablist"] { border-bottom: 1px solid var(--ink); }
+[data-testid="stTabs"] [role="tablist"]::after { display: none; }
+[data-testid="stTab"] p {
   font-family: var(--label); font-weight: 600; font-size: 0.95rem; text-transform: uppercase;
   letter-spacing: 0.06em;
 }
-button[data-baseweb="tab"][aria-selected="true"] p { color: var(--contour); }
-/* own underline: Streamlit measures its highlight before the web font loads and misplaces it */
-[data-baseweb="tab-highlight"] { display: none; }
-button[data-baseweb="tab"][aria-selected="true"] { box-shadow: inset 0 -3px 0 var(--contour); }
-[data-baseweb="tab-border"] { display: none; }
+[data-testid="stTab"][aria-selected="true"] p { color: var(--contour); }
+/* own underline: Streamlit measures its indicator before the web font loads and misplaces it */
+[data-testid="stTab"] .react-aria-SelectionIndicator { display: none; }
+[data-testid="stTab"][aria-selected="true"] {
+  background: linear-gradient(var(--contour), var(--contour)) bottom / 100% 3px no-repeat;
+}
 
 /* --- method notes -------------------------------------------------------------------------- */
 [data-testid="stExpander"] details { border-radius: 0; border-color: var(--rule); background: transparent; }

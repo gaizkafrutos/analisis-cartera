@@ -284,7 +284,7 @@ Código: `radiografia.data.datasets`.
 ## Tus ficheros de la gestora (subida en memoria)
 Código: `radiografia.data.sources` (un lector por gestora detrás de `HoldingsSource`,
 `registry.py`), `radiografia.input.holdings_file` (reconoce y comprueba cada fichero),
-`radiografia.service` (`read_holdings_file`, `snapshot_from_uploads`) y `app/streamlit_app.py`.
+`radiografia.service` (`read_holdings_file`, `snapshot_from_uploads`) y `app/sections/holdings_upload.py`.
 
 - **Qué se sube:** el fichero de posiciones completo de cada ETF, tal como se descarga de su
   ficha. Ninguna de estas gestoras permite descargarlo de forma automática o reutilizarlo sin
@@ -383,7 +383,7 @@ Código: `radiografia.analytics.freshness`, `service.analyze` (`AnalysisReport.f
   retraso propio de la SEC). La demo nunca se marca: sus fechas son parte de los datos inventados.
 
 ## Tu cartera frente al mercado mundial
-Código: `reporting.presentation.versus_rows` y `app/streamlit_app.py` (`versus`).
+Código: `reporting.presentation.versus_rows` y `app/sections/exposure.py` (`versus`).
 
 Al principio de la pestaña Exposición, cuatro cifras de la cartera junto a las del mercado
 mundial de acciones (el ETF del MSCI ACWI, abierto con el mismo look-through): peso de EE. UU. en

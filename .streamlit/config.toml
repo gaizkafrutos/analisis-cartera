@@ -12,7 +12,7 @@ enableStaticServing = true
 [client]
 toolbarMode = "minimal"
 
-# Visual world: a topographic map sheet (see docs/DISENO.md).
+# Visual world: a topographic map sheet (see DESIGN.md).
 # Paper white, planimetry black, contour sienna = your portfolio, hydrography blue = world market,
 # road red only for problems.
 [theme]

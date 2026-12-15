@@ -1,5 +1,5 @@
-/* Radiografía de cartera: a topographic map sheet (docs/DISENO.md).
-   Loaded once by streamlit_app.py. Colours repeat .streamlit/config.toml on purpose: Streamlit
+/* Radiografía de cartera: a topographic map sheet (DESIGN.md).
+   Loaded by sheet.py. Colours repeat .streamlit/config.toml on purpose: Streamlit
    themes widgets, this sheet themes what the theme cannot reach. */
 
 :root {

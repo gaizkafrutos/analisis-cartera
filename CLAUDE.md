@@ -82,8 +82,22 @@ fuentes externas ──► scripts/ (ingesta) ──► snapshots normalizados c
    service.py   analyze(portfolio) -> AnalysisReport   ← único punto de entrada
                                                          │
    app/ (Streamlit) ── solo presentación ────────────────┘   (futuro: FastAPI llama a service.py)
+   app/streamlit_app.py  entrada: recarga, cabecera y elección de página
+   app/views/            páginas completas, una por módulo (análisis, acerca de)
+   app/sections/         piezas de la página de análisis, una por módulo
    app/demo.py: la misma app sobre data/demo/ (datos sintéticos de scripts/build_demo.py)
 ```
+
+### Organización de `app/`
+- **Página nueva**: un módulo en `app/views/` con una función `show()`, registrado en `VIEWS`
+  (`streamlit_app.py`). No usar el nombre `app/pages/`: Streamlit lo convierte en un menú visible.
+- **Sección nueva del análisis**: un módulo en `app/sections/`, llamado desde `views/analysis.py`.
+- Piezas comunes: `theme.py` (tintas y rótulos), `charts.py` (gráficos), `blocks.py` (tarjetas,
+  «cómo se calcula», no disponible), `sheet.py` (cabecera), `session.py` (elecciones de la sesión),
+  `analysis_cache.py` (qué se guarda entre clics).
+- `streamlit_app.py` solo puede importar `refresh_if_changed` antes de llamarla: al desplegar, en
+  memoria sigue la versión anterior del paquete y cualquier otro nombre puede no existir todavía
+  (`tests/unit/test_reload.py` lo comprueba).
 
 ### Reglas de arquitectura
 - **La interfaz no contiene lógica de análisis.** `app/` solo llama a `service.analyze()` y pinta
@@ -220,8 +234,8 @@ y cada usuario descarga los suyos. Nunca servir datos de iShares en público.
   ficheros: la subida de posiciones se prueba fijando `session_state["holdings_uploads"]`.
 - `tests/conftest.py` fija `RADIOGRAFIA_DATA=real` en cada test, para que el resultado no dependa
   de si hay snapshot local; los tests de demo, modo SEC, subida o modo por defecto la cambian.
-- Streamlit solo recarga el script de la app: tras cambiar el paquete `radiografia`, reiniciar el
-  servidor.
+- Tras cambiar código de `app/` o de `radiografia`, la app lo recarga sola en el siguiente clic
+  (`radiografia/reload.py`); tras cambiar `.streamlit/config.toml`, reiniciar el servidor.
 
 ## Convenciones
 - Python 3.12, `pyproject.toml` estándar, layout `src/`, entorno `.venv` con `pip` (compatible
@@ -281,7 +295,7 @@ y cada usuario descarga los suyos. Nunca servir datos de iShares en público.
 ## Diseño
 Ver `DESIGN.md` (tintas, tipografía, piezas) y `PRODUCT.md` (contexto de producto para las
 herramientas de diseño). Los colores se repiten en `.streamlit/config.toml`, `app/style.css` y las
-constantes de `app/streamlit_app.py`: si cambia uno, cambian los tres.
+constantes de `app/theme.py`: si cambia uno, cambian los tres.
 
 ## Comandos (Windows; en Linux/macOS usar `.venv/bin/`)
 ```

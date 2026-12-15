@@ -11,8 +11,8 @@ entender con calma, no para vigilar cotizaciones.
 ## Dónde vive
 - `.streamlit/config.toml`: colores del tema, fuentes y tamaños de Streamlit.
 - `app/style.css`: lo que el tema no alcanza (cabecera, cartela, leyenda, pestañas, rayado).
-- `app/streamlit_app.py`: colores de los gráficos (constantes al principio) y el SVG de curvas de
-  nivel de la cabecera, generado en código.
+- `app/theme.py`: colores de los gráficos. `app/sheet.py`: el SVG de curvas de nivel de la
+  cabecera, generado en código.
 - `app/static/fonts/`: Barlow, autoalojada (SIL Open Font License, `OFL.txt`). La app no pide
   nada a Google Fonts ni a ningún otro servicio mientras se usa.
 

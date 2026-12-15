@@ -37,6 +37,12 @@ Desde el 7-nov-2026 la app vuelve a cargar el paquete `radiografia` si sus fiche
 `ImportError` hasta reiniciarla. Los cambios de `.streamlit/config.toml` (por ejemplo, el límite
 de subida) y de `requirements.txt` siguen necesitando «Reboot».
 
+**Subir de versión de Streamlit.** Está fijada a una versión menor (`>=1.67,<1.68`) porque
+`app/style.css` da estilo a sus componentes y Streamlit puede renombrarlos: al pasar a 1.67 las
+pestañas perdieron su diseño sin ningún error. Para subirla: cambiar el rango en `pyproject.toml`
+y `requirements.txt`, instalar, pasar los tests y mirar en el navegador las pestañas, los avisos,
+los desplegables y las métricas, en ordenador y en móvil.
+
 **Si hubiera que crearla de nuevo:**
 
 1. Entra en [share.streamlit.io](https://share.streamlit.io) con la cuenta de GitHub.

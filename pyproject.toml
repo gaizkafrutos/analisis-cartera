@@ -9,7 +9,7 @@ dependencies = [
     "numpy>=2.0",
     "pandas>=2.2",
     "pydantic>=2.7",
-    "streamlit>=1.39",
+    "streamlit>=1.67,<1.68",
     "plotly>=5.24",
 ]
 

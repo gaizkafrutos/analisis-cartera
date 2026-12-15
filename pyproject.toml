@@ -18,6 +18,9 @@ dev = [
     "pytest>=8.0",
     "ruff>=0.6",
 ]
+# Thesis (TFG): libraries of radiografia.factsheets (PDF, local model...). Empty until it starts.
+# Never in requirements.txt: the public demo must install and run without them.
+tfg = []
 
 [build-system]
 requires = ["setuptools>=68"]

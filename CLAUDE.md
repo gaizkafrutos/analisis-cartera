@@ -80,17 +80,20 @@ fuentes externas ──► scripts/ (ingesta) ──► snapshots normalizados c
    analytics/   cálculos puros (pandas/numpy), sin I/O
    reporting/   textos, explicaciones, avisos y resumen en lenguaje claro
    service.py   analyze(portfolio) -> AnalysisReport   ← único punto de entrada
+   factsheets/  reservado para el TFG (ver "TFG"); la v1 no lo importa
                                                          │
    app/ (Streamlit) ── solo presentación ────────────────┘   (futuro: FastAPI llama a service.py)
-   app/streamlit_app.py  entrada: recarga, cabecera y elección de página
+   app/streamlit_app.py  entrada: recarga, cabecera y página abierta
+   app/navigation.py     lista de páginas (hoy dos, sin menú)
    app/views/            páginas completas, una por módulo (análisis, acerca de)
    app/sections/         piezas de la página de análisis, una por módulo
    app/demo.py: la misma app sobre data/demo/ (datos sintéticos de scripts/build_demo.py)
 ```
 
 ### Organización de `app/`
-- **Página nueva**: un módulo en `app/views/` con una función `show()`, registrado en `VIEWS`
-  (`streamlit_app.py`). No usar el nombre `app/pages/`: Streamlit lo convierte en un menú visible.
+- **Página nueva**: un módulo en `app/views/` con una función `show()`, registrado en
+  `app/navigation.py` (`st.navigation`, sin menú visible). No usar el nombre `app/pages/`: Streamlit
+  lo convierte en un menú.
 - **Sección nueva del análisis**: un módulo en `app/sections/`, llamado desde `views/analysis.py`.
 - Piezas comunes: `theme.py` (tintas y rótulos), `charts.py` (gráficos), `blocks.py` (tarjetas,
   «cómo se calcula», no disponible), `sheet.py` (cabecera), `session.py` (elecciones de la sesión),
@@ -128,6 +131,38 @@ fuentes externas ──► scripts/ (ingesta) ──► snapshots normalizados c
   sin él. En la app, cada sesión cambia de datos con el selector «¿Con qué datos?»; el servicio
   recibe el conjunto elegido (`source`). Los textos sobre los datos (referencia, fuentes, avisos)
   están en `reporting/texts.py`, `DATASET_TEXTS`.
+
+## TFG: dónde irá cada pieza
+El TFG amplía la app con la lectura de informes mensuales de fondos de gestión activa (PDF).
+**No está empezado**: solo existen los sitios. La tabla es la propuesta de partida; cada pieza se
+acuerda con el autor antes de hacerla.
+
+| Pieza | Motor (`src/radiografia/`) | Interfaz (`app/`) |
+|---|---|---|
+| Leer el PDF y extraer sus datos | `factsheets/reading.py`, `factsheets/extraction.py` | `views/informe.py` («Lee tu informe») |
+| Modelo local ajustado con QLoRA | `factsheets/model.py`: solo lo llama; detrás de una interfaz | ninguna |
+| Reglas verificables sobre lo extraído | `factsheets/rules.py`: funciones puras, como `analytics/` | dentro de «Lee tu informe» |
+| Búsqueda por ISIN | `factsheets/catalogue.py`; el ISIN se valida con `domain/` | `sections/`, dentro de su página |
+| Chatbot RAG | `factsheets/chat.py` (recuperación y respuesta con cita) | `views/chat.py` |
+| Comparar 2-3 fondos | `factsheets/comparison.py` | `views/comparar.py` |
+| Punto de entrada único | `factsheets/service.py`, como `service.analyze()` para la v1 | las páginas solo llaman a este |
+| Entrenamiento y evaluación del modelo | fuera del paquete: `training/`, en la raíz | ninguna |
+
+Reglas para que se pueda separar de la v1:
+- La v1 no importa nada de `factsheets/`; solo sus propias páginas (`tests/unit/test_structure.py`,
+  donde se añade cada archivo del TFG). `factsheets/` sí puede usar `domain/` y `reporting/`.
+- Sus librerías van en el grupo opcional `tfg` de `pyproject.toml`, nunca en `requirements.txt`: la
+  demo pública se instala y funciona sin ellas. Si faltan, o falta el modelo, la función aparece
+  como no disponible.
+- Su página no se registra en `app/navigation.py` mientras no funcione: nada de «próximamente».
+  Cuando haya más de una página que encontrar, `position="top"` muestra el menú.
+- Fuera de git: pesos y adaptadores (`models/`) y los PDF de las gestoras (`data/factsheets/`). En
+  los tests, informes sintéticos. Antes de usar PDF reales, revisar sus condiciones de uso como en
+  el paso 0 (`docs/FUENTES_Y_LICENCIAS.md`).
+- Las reglas de este archivo valen también para lo que escriba el modelo: sin recomendaciones, sin
+  inventar (dato ausente = `None` con motivo), cada dato con la página del informe de la que sale, y
+  los informes y carteras del usuario solo en memoria y sin enviarlos a servicios externos.
+- El alcance de la v1 sigue siendo solo ETFs: los fondos de gestión activa entran con el TFG.
 
 ## Renta fija (alcance reducido en el MVP)
 - Todo ETF se clasifica por tipo de activo: renta variable, renta fija, otros.
@@ -260,6 +295,8 @@ y cada usuario descarga los suyos. Nunca servir datos de iShares en público.
 | Interfaz MVP | Streamlit; motor independiente listo para FastAPI | tomada |
 | Flujo de la interfaz | 1. Tu cartera → 2. Lo esencial (resumen) → 3. En detalle (pestañas Costes, Exposición, Concentración, Riesgo); listas en vez de tablas anchas; gráficos de barras plotly | tomada |
 | Disposición ancha | Hasta 80 rem; cartera a la izquierda y «Lo esencial» a la derecha; aviso completo arriba y nota corta en cada sección (`section_note`) | tomada (15-dic-2026) |
+| Navegación | `st.navigation` sin menú, con las páginas que ya existían (análisis y «Acerca de los datos», con dirección propia) | tomada (15-dic-2026) |
+| Código del TFG | Separado de la v1 en `factsheets/` y en sus propias páginas; dependencias en el grupo `tfg` | tomada (15-dic-2026) |
 | Diseño visual | Hoja de mapa topográfico (`DESIGN.md`): papel claro, siena = tu cartera, azul = mercado mundial, rojo solo para problemas, rayado = sin datos; fuente Barlow autoalojada (OFL), sin peticiones externas | tomada sin el autor (6-nov-2026), revisable |
 | Productos | Solo ETFs UCITS en el MVP; fondos indexados fuera (indicarlo en README) | tomada |
 | Gestoras | iShares primero; Vanguard solo si publica posiciones UCITS descargables | tomada |

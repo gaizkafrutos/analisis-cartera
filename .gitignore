@@ -14,6 +14,10 @@ __pycache__/
 dist/
 build/
 
+# Thesis (TFG): model weights and adapters are too large for git; issuers' PDFs are not ours
+/models/
+data/factsheets/
+
 # Streamlit secrets
 .streamlit/secrets.toml
 

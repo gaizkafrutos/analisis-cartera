@@ -43,7 +43,10 @@ def holdings_files(portfolio) -> service.UploadedData:
     parsed: dict[tuple[str, int, str], object] = {}
     for i, (filename, content) in enumerate(st.session_state.get("holdings_uploads", [])):
         key = (filename, len(content), hashlib.sha256(content).hexdigest())
-        upload = previous.get(key) or service.read_holdings_file(filename, content, universe)
+        upload = previous.get(key)
+        if upload is None:
+            with st.spinner(texts.READING_FILE.format(file=filename)):
+                upload = service.read_holdings_file(filename, content, universe)
         parsed[key] = upload
         if not upload.ok:
             message = im.format_holdings_file_error(upload.error, upload.detail, upload.issuer)

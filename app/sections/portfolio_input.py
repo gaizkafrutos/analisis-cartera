@@ -10,7 +10,7 @@ from radiografia import service
 from radiografia.domain.portfolio import CoverageStatus, PortfolioInputResult, RawPosition
 from radiografia.reporting import input_messages as im
 from radiografia.reporting import texts
-from radiografia.reporting.formatting import format_percent
+from radiografia.reporting.formatting import format_percent, short_fund_name
 
 
 def choose_data() -> service.Dataset:
@@ -28,6 +28,12 @@ def choose_data() -> service.Dataset:
     return data
 
 
+def known_funds(universe: service.Universe) -> None:
+    funds = sorted(universe.funds.values(), key=lambda f: f.name)
+    with st.expander(texts.KNOWN_FUNDS_TITLE.format(n=len(funds))):
+        st.markdown("\n".join(f"- {short_fund_name(f.name)} · {f.isin}" for f in funds))
+
+
 def read_input() -> PortfolioInputResult | None:
     st.header("1. Tu cartera")
     data = choose_data()
@@ -38,18 +44,19 @@ def read_input() -> PortfolioInputResult | None:
         horizontal=True,
         key="mode",
     )
-    st.caption(im.AMOUNT_FIELD_HELP)
-    if data.is_demo and mode != MODE_EXAMPLE:
-        st.caption(texts.DEMO_INPUT_HINT)
-
     if mode == MODE_EXAMPLE:
         titles = {example.title: example for example in service.examples(data)}
-        choice = st.selectbox("Cartera de ejemplo", list(titles), key="example")
+        choice = st.selectbox("Elige una cartera de ejemplo", list(titles), key="example")
         example = titles[choice]
         st.caption(example.description)
         return service.read_portfolio_csv(
             service.example_portfolio_csv(example.key, data), universe
         )
+
+    st.caption(im.AMOUNT_FIELD_HELP)
+    if data.is_demo:
+        st.caption(texts.DEMO_INPUT_HINT)
+    known_funds(universe)
 
     if mode == MODE_CSV:
         st.caption(im.CSV_FORMAT_HELP)
@@ -61,6 +68,7 @@ def read_input() -> PortfolioInputResult | None:
             pd.DataFrame({"identificador": [""] * 3, "importe": [None] * 3}),
             num_rows="dynamic",
             width="stretch",
+            placeholder="",
             column_config={
                 "identificador": st.column_config.TextColumn(
                     "ISIN o ticker", help=im.IDENTIFIER_FIELD_HELP

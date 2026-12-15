@@ -229,8 +229,8 @@ def concentration_point(lookthrough: LookThroughResult) -> SummaryPoint | None:
     )
     if _ok(lookthrough.effective_companies) and lookthrough.companies_count:
         text += (
-            f" Tienes {format_number(lookthrough.companies_count, 0)} empresas, pero tu "
-            f"concentración equivale a tener "
+            f" Tienes {format_number(lookthrough.companies_count, 0)} empresas, pero, por lo que "
+            f"pesan las mayores, es como tener "
             f"{format_number(lookthrough.effective_companies.value, 0)} a partes iguales."
         )
     return SummaryPoint(topic=Topic.CONCENTRATION, text=text)

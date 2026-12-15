@@ -32,6 +32,14 @@ PARTIAL_COVERAGE_NOTE = (
     "(el motivo se indica en cada sección)."
 )
 HEDGED_LABEL = "cubierto en divisa"
+EMPTY_ANALYSIS = (
+    "**Aquí verás tu análisis.** En cuanto la cartera esté completa: cuánto te cuesta al año, en "
+    "qué países, divisas y empresas está tu dinero y cuánto se repite entre tus ETFs."
+)
+ANALYSING = "Analizando tu cartera…"
+READING_FILE = "Leyendo {file}…"
+KNOWN_FUNDS_TITLE = "ETFs que la app reconoce ({n})"
+PROFILE_HELP = "Cuánto estaba cada día por debajo de su máximo anterior."
 
 
 @dataclass(frozen=True)
@@ -51,6 +59,8 @@ class DatasetTexts:
     """Shown next to every disclaimer when the data are not real or not the stored ones."""
     episode_labels: Mapping[str, str] | None = None
     """Names of the crisis episodes when they are not the real ones (the demo's are scripted)."""
+    short_notice: str = ""
+    """`notice` in a few words, for the note under each section."""
     choice: str = ""
     """Name of the dataset in the app's data selector."""
     choice_help: str = ""
@@ -63,16 +73,20 @@ class DatasetTexts:
         # the demo replaces "data come from public sources" with "data are invented"
         return f"{NOT_ADVICE} {self.notice}" if self.notice else DISCLAIMER
 
+    @property
+    def section_note(self) -> str:
+        """Under each results section; the full disclaimer is at the top of the page."""
+        return f"No es asesoramiento de inversión. {self.short_notice}".strip()
+
 
 DEMO_STAMP = "Demo · datos ficticios"
 DEMO_INPUT_HINT = (
-    "En la demo solo se reconocen los fondos ficticios (ISIN que empiezan por ZZDEMO); "
-    "cualquier otro aparecerá como no cubierto."
+    "En la demo solo se reconocen fondos ficticios (ISIN que empiezan por ZZDEMO); cualquier "
+    "otro aparecerá como no cubierto."
 )
 DEMO_NOTICE = (
-    "Esta es una demo con datos inventados: los fondos, las empresas y los precios son ficticios "
-    "y no corresponden a ningún producto real. Para analizar tus ETFs reales, elige «Tus "
-    "ficheros de la gestora» y sube los ficheros de posiciones que descargas de su web."
+    "Esta demo usa fondos, empresas y precios inventados: no corresponden a ningún producto real. "
+    "Para analizar tus ETFs reales, elige «Tus ficheros de la gestora»."
 )
 
 PUBLIC_NOTICE = (
@@ -102,7 +116,7 @@ VERSUS_ROWS = {
     "us": "Renta variable en empresas de EE. UU.",
     "usd": "Cartera que depende del dólar",
     "top10": "Peso de las 10 mayores empresas",
-    "effective": "Equivale a tener … empresas a partes iguales",
+    "effective": "Empresas a las que equivale, a partes iguales",
 }
 VERSUS_NOTE = (
     "Mismo cálculo para tu cartera y para el mercado mundial de acciones. La cartera incluye sus "
@@ -198,18 +212,18 @@ DATASET_TEXTS = {
         reference="Demo Mercado Mundial (fondo ficticio)",
         reference_in_summary="el mercado mundial ficticio de la demo",
         reference_mark="La marca azul es el mercado mundial ficticio de la demo, abierto igual.",
-        sources="Datos sintéticos generados por el proyecto (scripts/build_demo.py)",
+        sources="Datos inventados por el proyecto para esta demo",
         credits=(
             "Datos: sintéticos, inventados para la demo; no proceden de ninguna gestora. "
             "Tipografía Barlow (SIL Open Font License)."
         ),
         data_date_note="Datos ficticios con fecha {date}.",
         notice=DEMO_NOTICE,
+        short_notice="Datos inventados para la demo.",
         episode_labels={"2020": "2020 (caída ficticia)", "2022": "2022 (caída ficticia)"},
         choice="Demo con datos ficticios",
-        choice_help="Fondos, empresas y precios inventados para ver cómo funciona la app. No "
-        "describen ningún producto real. Por qué la web no muestra datos reales: «Acerca de los "
-        "datos», al final de la página.",
+        choice_help="Para ver cómo funciona la app. Por qué no muestra datos reales: «Acerca de "
+        "los datos», al final de la página.",
     ),
     DatasetKey.PUBLIC: DatasetTexts(
         reference="Mercado mundial de acciones (MSCI ACWI, con la composición del ETF de EE. UU. "
@@ -229,6 +243,7 @@ DATASET_TEXTS = {
         ),
         data_date_note="Composición publicada en la SEC con fecha {date}.",
         notice=PUBLIC_NOTICE,
+        short_notice="Composición aproximada con la de ETFs de EE. UU. del mismo índice.",
         choice="Modo SEC (gemelos de EE. UU.)",
         choice_help="Composición real de los ETFs de EE. UU. que replican el mismo índice, "
         "publicada por la SEC.",
@@ -248,6 +263,7 @@ DATASET_TEXTS = {
         ),
         data_date_note="Posiciones de tus ficheros, con fecha {date}.",
         notice=UPLOAD_NOTICE,
+        short_notice="Composición según los ficheros que has subido.",
         choice="Tus ficheros de la gestora",
         choice_help="La composición real de tus ETFs, a partir de los ficheros de posiciones que "
         "descargas de cada gestora y subes más abajo.",

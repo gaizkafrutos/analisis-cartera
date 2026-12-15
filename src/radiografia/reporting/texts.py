@@ -97,6 +97,7 @@ STALE_DATA = (
     "tiempo: estas cifras describen tus ETFs en esa fecha, no hoy. {hint}"
 )
 DATA_AGE = "hace {days} días"
+COMPOSITION_PARTIAL = "{covered} de la cartera; del resto faltan las posiciones"
 VERSUS_TITLE = "Tu cartera frente al mercado mundial"
 VERSUS_ROWS = {
     "us": "Renta variable en empresas de EE. UU.",

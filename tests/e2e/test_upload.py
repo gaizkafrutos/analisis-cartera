@@ -16,6 +16,7 @@ from radiografia.data.datasets import UPLOAD
 from radiografia.data.snapshots import latest_snapshot_dir, read_snapshot
 from radiografia.domain.metrics import MetricStatus
 from radiografia.reporting import input_messages as im
+from radiografia.reporting import texts
 from radiografia.reporting.texts import DATASET_TEXTS, UPLOAD_NO_FILES, UPLOAD_NOTICE
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -112,6 +113,12 @@ def test_app_without_files_says_what_to_upload(app):
     assert DATASET_TEXTS[UPLOAD.key].choice_help in captions
     metrics = {metric.label: metric.value for metric in app.metric}
     assert metrics["Coste anual estimado"] == "16,50 € / año"  # costs need no holdings
+    # costs cover everything, the composition only the hedged bond fund (20 %): both are said
+    html_blocks = " ".join(block.body for block in app.get("html"))
+    assert "<dt>Analizado</dt>" not in html_blocks
+    assert texts.COMPOSITION_PARTIAL.format(covered="20,0 %") in html_blocks
+    summary = " ".join(block.value for block in app.markdown)
+    assert "toda tu cartera" not in summary
 
 
 def test_app_with_a_file_analyses_it_and_lists_what_is_missing(app):

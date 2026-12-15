@@ -42,6 +42,7 @@ from radiografia.reporting.formatting import (
 )
 from radiografia.reporting.presentation import (
     REST_NAME,
+    composition_weight,
     country_name,
     currency_name,
     sector_name,
@@ -173,7 +174,14 @@ def cartouche(report: service.AnalysisReport) -> None:
     coverage = f"{format_percent(covered, 1)} de la cartera"
     if covered < 1 - 1e-12:
         coverage += f"; {format_eur(portfolio.not_covered_weight * portfolio.total_eur)} sin datos"
-    rows = [("Analizado", survey_bar(covered) + f'<span class="survey-note">{coverage}</span>')]
+    composition = composition_weight(portfolio, report.lookthrough)
+    label = "Analizado" if composition is None else "Costes"
+    rows = [(label, survey_bar(covered) + f'<span class="survey-note">{coverage}</span>')]
+    if composition is not None:  # some fund has no holdings file: never say "100 %" for both
+        note = texts.COMPOSITION_PARTIAL.format(covered=format_percent(composition, 1))
+        rows.append(
+            ("Composición", survey_bar(composition) + f'<span class="survey-note">{note}</span>')
+        )
     if holdings_date:
         age = (
             f' <span class="survey-note">({texts.DATA_AGE.format(days=report.freshness.age_days)})'

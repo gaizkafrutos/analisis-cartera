@@ -98,6 +98,15 @@ def test_negligible_euro_share_is_not_shown_as_minus_zero():
     assert "Prácticamente nada está en euros" in texts[sm.Topic.CURRENCY]
 
 
+def test_partial_currency_data_never_speak_for_the_whole_portfolio():
+    # 80 % of the portfolio has no currency data (fund outside the universe)
+    euros = _texts(_summary((BONDS, 2000), ("IE00BK5BQT80", 8000)))[sm.Topic.CURRENCY]
+    assert "Solo hay datos de divisa del 20 % de tu cartera" in euros
+    assert "toda tu cartera" not in euros
+    dollars = _texts(_summary((US, 2000), ("IE00BK5BQT80", 8000)))[sm.Topic.CURRENCY]
+    assert "la parte con datos de divisa (el 20 % de tu cartera) depende del dólar" in dollars
+
+
 def test_country_ending_in_a_period_is_not_followed_by_another():
     text = _texts(_summary((US, 10000)))[sm.Topic.GEOGRAPHY]
     assert "EE. UU.." not in text and text.endswith(".")

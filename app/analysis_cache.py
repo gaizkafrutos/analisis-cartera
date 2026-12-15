@@ -19,6 +19,7 @@ from app.session import MODE_EXAMPLE
 from radiografia import service
 from radiografia.domain.portfolio import Portfolio
 from radiografia.reload import loaded_stamp
+from radiografia.reporting import texts
 
 CHART_CONFIG = {"displayModeBar": False, "staticPlot": False}
 
@@ -26,8 +27,8 @@ CHART_CONFIG = {"displayModeBar": False, "staticPlot": False}
 @dataclass
 class Analysis:
     report: service.AnalysisReport
-    charts: dict[str, go.Figure] = field(default_factory=dict)
-    """Figures already built from this report."""
+    charts: dict[str, tuple[go.Figure, str]] = field(default_factory=dict)
+    """Figures already built from this report, each with its text alternative."""
 
 
 @st.cache_resource(max_entries=12, show_spinner=False)
@@ -54,14 +55,16 @@ def analysis_of(portfolio: Portfolio, data: service.Dataset, uploaded=None) -> A
     key = (portfolio, data.key, stamp, id(snapshot), today)
     kept = st.session_state.get("own_analysis")
     if kept is None or kept["key"] != key:
-        report = service.analyze(portfolio, snapshot=snapshot, source=data, today=today)
+        with st.spinner(texts.ANALYSING):
+            report = service.analyze(portfolio, snapshot=snapshot, source=data, today=today)
         # `snapshot` is kept too: while it is alive no other object can have its id
         kept = {"key": key, "snapshot": snapshot, "analysis": Analysis(report)}
         st.session_state["own_analysis"] = kept
     return kept["analysis"]
 
 
-def draw(analysis: Analysis, key: str, build: Callable[[], go.Figure]) -> None:
+def draw(analysis: Analysis, key: str, build: Callable[[], tuple[go.Figure, str]]) -> None:
     if key not in analysis.charts:
         analysis.charts[key] = build()
-    st.plotly_chart(analysis.charts[key], config=CHART_CONFIG, width="stretch", key=key)
+    figure, alt = analysis.charts[key]
+    st.plotly_chart(figure, config=CHART_CONFIG, width="stretch", key=key, alt=alt)

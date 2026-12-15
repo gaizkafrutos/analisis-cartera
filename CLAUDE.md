@@ -259,6 +259,7 @@ y cada usuario descarga los suyos. Nunca servir datos de iShares en público.
 | Nombre | Radiografía de cartera (paquete `radiografia`) | tomada |
 | Interfaz MVP | Streamlit; motor independiente listo para FastAPI | tomada |
 | Flujo de la interfaz | 1. Tu cartera → 2. Lo esencial (resumen) → 3. En detalle (pestañas Costes, Exposición, Concentración, Riesgo); listas en vez de tablas anchas; gráficos de barras plotly | tomada |
+| Disposición ancha | Hasta 80 rem; cartera a la izquierda y «Lo esencial» a la derecha; aviso completo arriba y nota corta en cada sección (`section_note`) | tomada (15-dic-2026) |
 | Diseño visual | Hoja de mapa topográfico (`DESIGN.md`): papel claro, siena = tu cartera, azul = mercado mundial, rojo solo para problemas, rayado = sin datos; fuente Barlow autoalojada (OFL), sin peticiones externas | tomada sin el autor (6-nov-2026), revisable |
 | Productos | Solo ETFs UCITS en el MVP; fondos indexados fuera (indicarlo en README) | tomada |
 | Gestoras | iShares primero; Vanguard solo si publica posiciones UCITS descargables | tomada |

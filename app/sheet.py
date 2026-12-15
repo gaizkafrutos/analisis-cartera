@@ -88,7 +88,7 @@ def masthead() -> None:
     stamp = f'<p class="demo-stamp">{html.escape(texts.DEMO_STAMP)}</p>' if source().is_demo else ""
     st.html(
         f"""<header class="sheet-head">
-        <div class="title"><h1>Radiografía<br>de cartera</h1>
+        <div class="title"><h1>Radiografía <br>de cartera</h1>
         <p class="tagline">{html.escape(texts.APP_TAGLINE)}</p>{stamp}</div></header>"""
     )
     with st.container(key="disclaimer"):

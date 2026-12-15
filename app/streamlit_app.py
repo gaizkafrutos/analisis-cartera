@@ -37,7 +37,7 @@ from app.views import about, analysis
 
 VIEWS = {"analysis": analysis, "about": about}
 
-st.set_page_config(page_title="Radiografía de cartera", page_icon="🩻", layout="centered")
+st.set_page_config(page_title="Radiografía de cartera", page_icon="🩻", layout="wide")
 
 keep_choices()
 page = st.session_state.get("page")

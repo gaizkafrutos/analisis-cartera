@@ -41,7 +41,8 @@ de subida) y de `requirements.txt` siguen necesitando «Reboot».
 `app/style.css` da estilo a sus componentes y Streamlit puede renombrarlos: al pasar a 1.67 las
 pestañas perdieron su diseño sin ningún error. Para subirla: cambiar el rango en `pyproject.toml`
 y `requirements.txt`, instalar, pasar los tests y mirar en el navegador las pestañas, los avisos,
-los desplegables y las métricas, en ordenador y en móvil.
+los desplegables, las métricas y el botón de subir ficheros (traducido desde el CSS), en
+ordenador y en móvil.
 
 **Si hubiera que crearla de nuevo:**
 

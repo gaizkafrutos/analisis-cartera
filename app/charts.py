@@ -1,4 +1,6 @@
-"""Plotly figures. They only draw numbers already computed by the engine."""
+"""Plotly figures, each with its text alternative for screen readers.
+
+They only draw numbers already computed by the engine."""
 
 from __future__ import annotations
 
@@ -18,7 +20,7 @@ from app.theme import (
 )
 from radiografia.analytics.risk import EpisodeDrawdown, ProfilePoint
 from radiografia.domain.metrics import BreakdownResult, MetricStatus
-from radiografia.reporting.formatting import format_percent
+from radiografia.reporting.formatting import format_date, format_percent
 from radiografia.reporting.presentation import REST_NAME, with_reference
 
 
@@ -40,7 +42,8 @@ def bar_figure(
     reference: BreakdownResult | None,
     name: Callable[[str], str],
     n: int = 8,
-) -> go.Figure:
+    title: str = "",
+) -> tuple[go.Figure, str]:
     """Your share per row as a bar; the world market's share as a blue tick on the same scale."""
     ref_items = (
         reference.items
@@ -85,13 +88,16 @@ def bar_figure(
         mode="text",
         text=["\u2002" + format_percent(v / 100, 1) for v in values],  # en space: clear of the tick
         textposition="middle right",
-        textfont={"family": "Barlow Semi Condensed", "size": 14, "color": INK},
+        # sienna: the number is yours, even when it sits next to the blue tick
+        textfont={"family": "Barlow Semi Condensed", "size": 14, "color": PORTFOLIO},
         showlegend=False,
         hoverinfo="skip",
         cliponaxis=False,
     )
     top = max(ends)
-    return chart_layout(
+    said = [f"{y}, {h.replace('<br>', '; ')}" for y, h in zip(labels, hover, strict=True)]
+    alt = f"{title}. Gráfico de barras. " + ". ".join(reversed(said)) + "."
+    chart_layout(
         figure,
         height=70 + 34 * len(rows),
         margin={"l": 0, "r": 48, "t": 30, "b": 0},
@@ -100,9 +106,10 @@ def bar_figure(
         bargap=0.38,
         showlegend=ref_items is not None,
     )
+    return figure, alt
 
 
-def episode_figure(episodes: list[EpisodeDrawdown]) -> go.Figure:
+def episode_figure(episodes: list[EpisodeDrawdown]) -> tuple[go.Figure, str]:
     labels = [e.label.replace(" (", "<br>(") for e in episodes]
     figure = go.Figure()
     for name, color, values in (
@@ -116,7 +123,7 @@ def episode_figure(episodes: list[EpisodeDrawdown]) -> go.Figure:
             marker={"color": color},
             text=[format_percent(v, 1) if v is not None else "" for v in values],
             textposition="outside",
-            textfont={"family": "Barlow Semi Condensed", "size": 15},
+            textfont={"family": "Barlow Semi Condensed", "size": 15, "color": color},
             cliponaxis=False,
             hoverinfo="skip",
         )
@@ -131,10 +138,18 @@ def episode_figure(episodes: list[EpisodeDrawdown]) -> go.Figure:
         xaxis={"side": "top", "fixedrange": True, "tickfont": {"size": 14, "color": INK}},
         yaxis={"visible": False, "range": [deepest * 1.3, 0], "fixedrange": True},
     )
-    return figure.update_layout(legend={"y": -0.04, "yanchor": "top"})
+    figure.update_layout(legend={"y": -0.04, "yanchor": "top"})
+    said = [
+        f"{e.label}, {PORTFOLIO_LABEL}: {format_percent(e.portfolio, 1)}"
+        + (f"; {REFERENCE_LABEL}: {format_percent(e.reference, 1)}" if e.reference else "")
+        for e in episodes
+    ]
+    return figure, "Caída en cada crisis. Gráfico de barras. " + ". ".join(said) + "."
 
 
-def profile_figure(profile: tuple[ProfilePoint, ...], episodes: list[EpisodeDrawdown]) -> go.Figure:
+def profile_figure(
+    profile: tuple[ProfilePoint, ...], episodes: list[EpisodeDrawdown]
+) -> tuple[go.Figure, str]:
     """Elevation-profile style: how far below its previous peak each line was, week by week."""
     days = [p.day for p in profile]
     mine = [p.portfolio * 100 for p in profile]
@@ -168,15 +183,22 @@ def profile_figure(profile: tuple[ProfilePoint, ...], episodes: list[EpisodeDraw
         hovertemplate=PORTFOLIO_LABEL + ": %{customdata}<extra></extra>",
     )
     deepest = min([*mine, *(w for w in world if w is not None)])
-    return chart_layout(
+    chart_layout(
         figure,
-        height=300,
+        height=310,
         hovermode="x unified",
         margin={"l": 0, "r": 0, "t": 30, "b": 0},
-        xaxis={"showgrid": False, "linecolor": INK, "ticks": "outside", "tickcolor": INK},
+        xaxis={
+            "showgrid": False,
+            "linecolor": INK,
+            "ticks": "outside",
+            "tickcolor": INK,
+            "tickfont": {"color": INK_2},
+        },
         yaxis={
             "range": [deepest * 1.12, 3],
             "ticksuffix": " %",
+            "tickfont": {"color": INK_2},
             "gridcolor": RULE,
             "zeroline": True,
             "zerolinecolor": INK,
@@ -184,3 +206,10 @@ def profile_figure(profile: tuple[ProfilePoint, ...], episodes: list[EpisodeDraw
             "fixedrange": True,
         },
     )
+    worst = min(profile, key=lambda point: point.portfolio)
+    alt = (
+        f"Cuánto estaba {PORTFOLIO_LABEL.lower()} por debajo de su máximo, del "
+        f"{format_date(days[0])} al {format_date(days[-1])}. Gráfico de líneas. Punto más bajo: "
+        f"{format_percent(worst.portfolio, 1)}, el {format_date(worst.day)}."
+    )
+    return figure, alt

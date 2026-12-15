@@ -23,19 +23,36 @@ html { scrollbar-color: var(--rule) var(--paper); }
 :focus-visible { outline: 2px solid var(--water); outline-offset: 2px; }
 a { text-underline-offset: 0.18em; }
 [data-testid="stHeader"] { background: transparent; }
-.block-container { padding-top: 2.25rem; padding-bottom: 4rem; }
+
+/* --- page width: wide sheet, narrow text (DESIGN.md, "Reglas") ------------------------------- */
+[data-testid="stMainBlockContainer"] { max-width: 80rem; padding: 2.25rem clamp(1rem, 4vw, 3rem) 4rem; }
+[data-testid="stMarkdownContainer"] :is(p, li) { max-width: 70ch; }
+/* side-by-side blocks need about 55rem; below that, one under the other */
+@media (max-width: 56rem) {
+  :is(.st-key-top, [class*="st-key-pair_"]) > [data-testid="stLayoutWrapper"] > [data-testid="stHorizontalBlock"] { flex-wrap: wrap; }
+  :is(.st-key-top, [class*="st-key-pair_"]) > [data-testid="stLayoutWrapper"] > [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {
+    min-width: 100%;
+  }
+  /* the findings before the data block: both columns become one list, with that block last */
+  .st-key-top > [data-testid="stLayoutWrapper"] > [data-testid="stHorizontalBlock"] { flex-direction: column; gap: 1rem; }
+  .st-key-top > [data-testid="stLayoutWrapper"] > [data-testid="stHorizontalBlock"] > [data-testid="stColumn"],
+  .st-key-top > [data-testid="stLayoutWrapper"] > [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] > [data-testid="stVerticalBlock"] {
+    display: contents;
+  }
+  .st-key-top [data-testid="stLayoutWrapper"]:has(> .st-key-sheet_data) { order: 1; }
+}
 
 /* tabular figures wherever numbers are read in columns */
 [data-testid="stMetricValue"], .cartouche dd, .js-plotly-plot text { font-variant-numeric: tabular-nums; }
 
 /* --- headings: more space above than below --------------------------------------------------- */
 [data-testid="stHeading"] h2 {
-  margin-top: 2.75rem;
+  margin-top: 1.75rem;
   padding-bottom: 0.35rem;
   border-bottom: 1px solid var(--ink);
   letter-spacing: -0.005em;
 }
-[data-testid="stHeading"] h3 { margin-top: 1.75rem; letter-spacing: 0; }
+[data-testid="stHeading"] h3 { margin-top: 1.25rem; letter-spacing: 0; }
 
 /* --- masthead ------------------------------------------------------------------------------- */
 .sheet-head { position: relative; padding: 0.25rem 0 1.4rem; border-bottom: 3px double var(--ink); }
@@ -46,7 +63,8 @@ a { text-underline-offset: 0.18em; }
   background-repeat: no-repeat; background-position: right center; background-size: cover;
   pointer-events: none;
 }
-.sheet-head .title { position: relative; max-width: 30rem; }
+.sheet-head .title { position: relative; max-width: 40rem; }
+@media (min-width: 56rem) { .sheet-head h1 br { display: none; } }
 .sheet-head h1 {
   font-family: var(--display); font-weight: 700; font-size: clamp(2.6rem, 9vw, 4.1rem);
   line-height: 0.92; letter-spacing: -0.02em; margin: 0; padding: 0; color: var(--ink);
@@ -106,7 +124,7 @@ a { text-underline-offset: 0.18em; }
 .survey-note { font-size: 0.86rem; color: var(--ink-2); }
 
 /* --- side by side: your portfolio (contour sienna) vs the world market (water blue) ------- */
-table.versus { width: 100%; border-collapse: collapse; margin: 0.4rem 0 0.3rem; font-size: 0.95rem; }
+table.versus { width: 100%; border-collapse: collapse; margin: 1.6rem 0 0.3rem; font-size: 0.95rem; }
 table.versus caption {
   text-align: left; font-family: var(--display); font-weight: 600; font-size: 1.35rem;
   padding-bottom: 0.4rem;
@@ -123,23 +141,41 @@ table.versus .world { color: var(--water); text-align: right; }
 @media (max-width: 520px) { table.versus td { width: 4.5rem; } table.versus { font-size: 0.9rem; } }
 
 /* --- legend (plain-language summary) --------------------------------------------------------- */
-.st-key-legend { gap: 0; }
+.st-key-legend, .st-key-legend [class*="st-key-point_"] { gap: 0; }
 .st-key-legend [data-testid="stMarkdown"], .st-key-legend [data-testid="stMarkdownContainer"] { margin-bottom: 0 !important; }
 .st-key-legend [data-testid="stMarkdownContainer"] p {
   font-size: 1.06rem; line-height: 1.5; margin: 0; padding: 0.8rem 0 0.8rem 2.1rem; position: relative;
-  border-top: 0.5px solid var(--rule); max-width: 68ch;
+  border-top: 0.5px solid var(--rule); max-width: none;
 }
-.st-key-legend p > span[role="img"]:first-child {
-  position: absolute; left: 0; top: 0.85rem; color: var(--contour); font-size: 1.35rem !important;
+/* one icon per topic (Streamlit's own icon font). The empty text after "/" keeps screen readers
+   from reading the icon's English name; the first declaration is for browsers without it. */
+.st-key-legend [class*="st-key-point_"] p::before {
+  position: absolute; left: 0; top: 0.85rem; color: var(--contour);
+  font: 400 1.35rem/1 "Material Symbols Rounded"; font-feature-settings: "liga";
+  content: var(--icon); content: var(--icon) / "";
 }
-.st-key-legend [data-testid="stElementContainer"]:last-child p { border-bottom: 0.5px solid var(--rule); }
+.st-key-legend { --icon: "info"; }
+.st-key-point_coverage { --icon: "hide_source"; }
+.st-key-point_asset_mix { --icon: "donut_large"; }
+.st-key-point_costs { --icon: "euro"; }
+.st-key-point_geography { --icon: "public"; }
+.st-key-point_currency { --icon: "currency_exchange"; }
+.st-key-point_concentration { --icon: "filter_center_focus"; }
+.st-key-point_overlap { --icon: "join_inner"; }
+.st-key-point_risk { --icon: "south_east"; }
+.st-key-point_market { --icon: "swap_vert"; }
+.st-key-legend [class*="st-key-point_"]:last-child p { border-bottom: 0.5px solid var(--rule); }
+
+/* --- nothing to analyse yet ------------------------------------------------------------------ */
+.st-key-empty { margin-top: 1.75rem; padding: 1.1rem 1.25rem; border: 1px dashed var(--ink-2); }
 
 /* --- metrics as spot heights --------------------------------------------------------------- */
 [data-testid="stMetric"] { padding: 0.2rem 0 0.1rem; }
 [data-testid="stMetricLabel"] p {
   font-family: var(--label); font-weight: 600; font-size: 0.8rem !important; text-transform: uppercase;
-  letter-spacing: 0.06em; color: var(--ink-2);
+  letter-spacing: 0.06em; color: var(--ink-2); white-space: normal;
 }
+:is([data-testid="stMetricLabel"], [data-testid="stMetricLabel"] div) { overflow: visible; white-space: normal; }
 [data-testid="stMetricValue"] { font-family: var(--display); letter-spacing: -0.01em; color: var(--ink); }
 [data-testid="stCaptionContainer"] { color: var(--ink-2); opacity: 1; }
 
@@ -174,3 +210,27 @@ table.versus .world { color: var(--water); text-align: right; }
 .st-key-footer { border-top: 3px double var(--ink); margin-top: 2.5rem; padding-top: 0.6rem; }
 .st-key-footer [data-testid="stCaptionContainer"] p { font-size: 0.84rem; }
 
+/* --- file upload in Spanish ----------------------------------------------------------------------
+   Streamlit has no option to translate "Upload" and "10MB per file" (= maxUploadSize). */
+[data-testid="stFileUploaderDropzone"] button [data-testid="stMarkdownContainer"] p,
+[data-testid="stFileUploaderDropzoneInstructions"] span { font-size: 0; max-width: none; }
+[data-testid="stFileUploaderDropzone"] button [data-testid="stMarkdownContainer"] p::after {
+  content: "Elegir fichero"; font-size: 1rem;
+}
+[data-testid="stFileUploaderDropzoneInstructions"] span::after {
+  content: "Hasta 10 MB por fichero"; font-size: 0.875rem;
+}
+
+/* --- touch and press --------------------------------------------------------------------------- */
+@media (pointer: coarse), (max-width: 40rem) {
+  [data-testid="stRadioOption"] { min-height: 2.75rem; align-items: center; }
+  [data-testid="stRadio"] [role="radiogroup"] { gap: 0 1.25rem; }
+  [data-testid="stTab"], [data-testid="stExpander"] summary, [data-testid^="stBaseButton"],
+  [data-testid="stSelectbox"] button { min-height: 2.75rem; }
+  /* larger target around the small help icon, without moving the text next to it */
+  [data-testid="stTooltipIcon"] button { padding: 0.875rem; margin: -0.875rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-testid^="stBaseButton"] { transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1); }
+  [data-testid^="stBaseButton"]:active { transform: scale(0.97); }
+}

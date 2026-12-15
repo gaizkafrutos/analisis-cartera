@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import html
+from collections.abc import Callable
 from functools import partial
 
 import streamlit as st
@@ -12,6 +13,7 @@ from app.blocks import coverage_note, explain, not_available
 from app.charts import bar_figure
 from app.theme import PORTFOLIO_LABEL, REFERENCE_LABEL
 from radiografia import service
+from radiografia.domain.metrics import BreakdownResult
 from radiografia.reporting import texts
 from radiografia.reporting.formatting import (
     format_date,
@@ -31,23 +33,23 @@ def show_exposure(analysis: Analysis) -> None:
     report = analysis.report
     lt, ref = report.lookthrough, report.reference
     twin_sources(report)
-    versus(report)
-    for breakdown, reference, name in (
-        (lt.geography, ref.geography if ref else None, country_name),
-        (lt.sector, ref.sector if ref else None, sector_name),
-        (lt.currency, ref.currency if ref else None, currency_name),
-    ):
-        text = texts.METRIC_TEXTS[breakdown.key]
-        st.subheader(text.title)
-        st.caption(text.one_liner)
-        if not_available(breakdown):
-            continue
-        coverage_note(breakdown)
-        draw(analysis, f"chart_{breakdown.key}", partial(bar_figure, breakdown, reference, name))
-        explain(
-            [breakdown],
-            texts.DATASET_TEXTS[report.dataset].reference_mark if reference else None,
-        )
+    with st.container(key="pair_country"):
+        left, right = st.columns(2, gap="large")
+    with left:
+        versus(report)
+        uncovered_funds(report)
+    with right if ref else left:  # nothing to compare with: do not leave a gap on the left
+        show_breakdown(analysis, lt.geography, ref.geography if ref else None, country_name)
+    with st.container(key="pair_sector"):
+        left, right = st.columns(2, gap="large")
+    with left:
+        show_breakdown(analysis, lt.sector, ref.sector if ref else None, sector_name)
+    with right:
+        show_breakdown(analysis, lt.currency, ref.currency if ref else None, currency_name)
+
+
+def uncovered_funds(report: service.AnalysisReport) -> None:
+    lt = report.lookthrough
     if lt.uncovered:
         st.markdown("**No desglosado por empresa, país ni sector**")
         st.markdown(
@@ -57,6 +59,27 @@ def show_exposure(analysis: Analysis) -> None:
                 for u in lt.uncovered
             )
         )
+
+
+def show_breakdown(
+    analysis: Analysis,
+    breakdown: BreakdownResult,
+    reference: BreakdownResult | None,
+    name: Callable[[str], str],
+) -> None:
+    text = texts.METRIC_TEXTS[breakdown.key]
+    st.subheader(text.title)
+    st.caption(text.one_liner)
+    if not_available(breakdown):
+        return
+    coverage_note(breakdown)
+    draw(
+        analysis,
+        f"chart_{breakdown.key}",
+        partial(bar_figure, breakdown, reference, name, title=text.title),
+    )
+    mark = texts.DATASET_TEXTS[analysis.report.dataset].reference_mark
+    explain([breakdown], mark if reference else None)
 
 
 def twin_sources(report: service.AnalysisReport) -> None:

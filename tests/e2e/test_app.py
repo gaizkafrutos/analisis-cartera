@@ -12,6 +12,7 @@ from streamlit.testing.v1 import AppTest
 
 from radiografia import service
 from radiografia.domain.portfolio import RawPosition
+from radiografia.reporting.texts import EMPTY_ANALYSIS
 
 APP = str(Path(__file__).resolve().parents[2] / "app" / "streamlit_app.py")
 
@@ -26,7 +27,8 @@ def _metrics(app):
 
 
 def _markdown(app):
-    return "\n".join(block.value for block in app.markdown)
+    # the summary uses no-break spaces before % and €
+    return "\n".join(block.value for block in app.markdown).replace("\u00a0", " ")
 
 
 def test_default_global_example_shows_summary_and_sections(app):
@@ -54,6 +56,15 @@ def test_disclaimer_and_privacy_note_are_visible(app):
     captions = " ".join(caption.value for caption in app.caption)
     assert "no se guarda" in captions
     assert captions.count("No es asesoramiento") >= 2  # summary and details
+
+
+def test_before_there_is_a_portfolio_the_page_says_what_will_appear(app):
+    assert EMPTY_ANALYSIS not in _markdown(app)
+    app.radio(key="mode").set_value("Subir CSV").run()
+    assert not app.exception and not app.metric
+    assert EMPTY_ANALYSIS in _markdown(app)
+    # and which funds can be entered
+    assert all(isin in _markdown(app) for isin in service.get_universe().funds)
 
 
 def test_form_with_an_isin_typo_blocks_the_analysis(app):

@@ -46,7 +46,8 @@ La pareja siena/azul es fija: el lector aprende una vez que naranja es lo suyo y
 - **Leyenda**: el resumen, una entrada por tema con su icono (Material Symbols, incluidos en
   Streamlit) y reglas finas entre entradas.
 - **Gráficos de exposición**: barra siena para tu cartera y una marca azul vertical para el
-  mercado mundial en la misma escala; la cifra siempre después de la barra o la marca.
+  mercado mundial en la misma escala; la cifra, en siena porque es la tuya, siempre después de la
+  barra o la marca.
 - **Perfil de caídas** (pestaña Riesgo): cuánto estaba cada día por debajo de su máximo, tu
   cartera con relleno siena y el mercado en línea azul, con 2020 y 2022 sombreados. Lectura
   unificada al pasar el dedo o el ratón.
@@ -59,8 +60,15 @@ La pareja siena/azul es fija: el lector aprende una vez que naranja es lo suyo y
 ## Reglas
 - Sin tarjetas ni sombras: reglas finas y dobles, como en papel.
 - El rojo nunca decora: solo errores y partes que faltan.
-- El aviso de "no es asesoramiento" se mantiene visible en cada sección (como nota de margen).
-- Móvil: columna única; la cartela pasa a etiquetas sobre valores por debajo de 520 px.
+- Ancho: la hoja llega a 80 rem (1.280 px) y el texto, a 70 caracteres por línea. Con sitio, dos
+  columnas: tu cartera y la cartela a la izquierda, lo esencial a la derecha; en el detalle, cada
+  gráfico junto al que lo completa. Por debajo de 56 rem (896 px), una sola columna.
+- Móvil: columna única, con lo esencial antes que la cartela; la cartela pasa a etiquetas sobre
+  valores por debajo de 520 px. Zonas táctiles de 44 px.
+- El aviso de "no es asesoramiento" se mantiene visible: completo arriba de la página y, en cada
+  sección de resultados, como nota corta.
+- Cada gráfico lleva su descripción en texto para lectores de pantalla (`app/charts.py`); los iconos
+  son decorativos y no se leen.
 
 ## Pendiente
 - Las capturas del README son del diseño anterior.

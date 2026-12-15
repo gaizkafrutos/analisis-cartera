@@ -11,9 +11,19 @@ from radiografia.reporting.formatting import format_number, format_percent, shor
 
 
 def show_concentration(report: service.AnalysisReport) -> None:
-    lt = report.lookthrough
-    if not_available(lt.top10_weight):
+    if not_available(report.lookthrough.top10_weight):
         return
+    with st.container(key="pair_companies"):
+        left, right = st.columns(2, gap="large")
+    with left:
+        show_companies(report)
+    with right:
+        show_overlap(report)
+
+
+def show_companies(report: service.AnalysisReport) -> None:
+    lt = report.lookthrough
+    st.subheader("Tus mayores empresas")
     left, right = st.columns(2)
     metric_card(left, lt.top10_weight, format_percent(lt.top10_weight.value, 0))
     metric_card(right, lt.effective_companies, format_number(lt.effective_companies.value, 0))
@@ -28,6 +38,9 @@ def show_concentration(report: service.AnalysisReport) -> None:
     )
     explain([lt.top10_weight, lt.effective_companies])
 
+
+def show_overlap(report: service.AnalysisReport) -> None:
+    lt = report.lookthrough
     st.subheader("Solapamiento entre tus ETFs")
     if not lt.overlaps:
         st.caption("Solo hay un ETF de renta variable: no hay nada que comparar.")

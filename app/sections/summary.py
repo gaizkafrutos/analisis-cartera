@@ -1,4 +1,4 @@
-"""2. Lo esencial: what was analysed and the findings in plain language."""
+"""2. Lo esencial: the findings in plain language, and the block that says what was analysed."""
 
 from __future__ import annotations
 
@@ -9,29 +9,18 @@ from radiografia import service
 from radiografia.reporting import texts
 from radiografia.reporting.formatting import format_date, format_eur, format_percent
 from radiografia.reporting.presentation import composition_weight
-from radiografia.reporting.summary import Topic
-
-TOPIC_ICONS = {
-    Topic.COVERAGE: "hide_source",
-    Topic.ASSET_MIX: "donut_large",
-    Topic.COSTS: "euro",
-    Topic.GEOGRAPHY: "public",
-    Topic.CURRENCY: "currency_exchange",
-    Topic.CONCENTRATION: "filter_center_focus",
-    Topic.OVERLAP: "join_inner",
-    Topic.RISK: "south_east",
-    Topic.MARKET: "swap_vert",
-}
 
 
 def show_summary(report: service.AnalysisReport) -> None:
     st.header("2. Lo esencial")
-    cartouche(report)
     stale_warning(report)
     with st.container(key="legend"):
         for point in report.summary.points:
-            st.markdown(f":material/{TOPIC_ICONS.get(point.topic, 'info')}: {point.text}")
-    st.caption(report.summary.disclaimer)
+            # each topic's icon is in style.css: in the text it would be read aloud in English
+            with st.container(key=f"point_{point.topic.value}"):
+                # no-break spaces: a line never ends between a number and its unit
+                st.markdown(point.text.replace(" %", "\u00a0%").replace(" €", "\u00a0€"))
+    st.caption(texts.DATASET_TEXTS[report.dataset].section_note)
 
 
 def cartouche(report: service.AnalysisReport) -> None:

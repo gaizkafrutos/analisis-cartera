@@ -15,16 +15,16 @@ def show_costs(report: service.AnalysisReport) -> None:
     costs = report.costs
     if not_available(costs.weighted_ter):
         return
-    left, right = st.columns(2)
+    left, middle, right = st.columns(3, gap="large")
     metric_card(left, costs.weighted_ter, format_percent(costs.weighted_ter.value, decimals=3))
-    metric_card(right, costs.annual_cost, f"{format_eur(costs.annual_cost.value)} / año")
-    coverage_note(costs.weighted_ter)
+    metric_card(middle, costs.annual_cost, f"{format_eur(costs.annual_cost.value)} / año")
     if costs.tracking_difference.value is not None:
         metric_card(
-            st,
+            right,
             costs.tracking_difference,
             f"{format_percent(costs.tracking_difference.value, 2)} / año",
         )
+    coverage_note(costs.weighted_ter)
     st.markdown("**Por posición** (de mayor a menor coste)")
     st.markdown("\n".join(cost_line_text(line) for line in costs.lines))
     explain([costs.weighted_ter, costs.annual_cost, costs.tracking_difference])

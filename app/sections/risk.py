@@ -21,37 +21,45 @@ def show_risk(analysis: Analysis) -> None:
         return
 
     title = texts.METRIC_TEXTS[EPISODE_DRAWDOWNS]
-    st.subheader(title.title)
-    st.caption(title.one_liner)
     episodes = [e for e in risk.episodes if e.portfolio is not None]
-    if episodes:
-        draw(analysis, "chart_episodes", partial(episode_figure, episodes))
-    else:
-        st.info(
-            "Alguno de tus ETFs no existía en 2020 ni en 2022: no hay ningún episodio completo "
-            "que comparar."
-        )
-    if risk.profile:
-        st.markdown("**Todo el periodo: cuánto estaba por debajo de su máximo cada día**")
-        draw(analysis, "chart_profile", partial(profile_figure, risk.profile, episodes))
+    with st.container(key="pair_falls"):
+        left, right = st.columns(2, gap="large")
+    with left:
+        st.subheader(title.title)
+        st.caption(title.one_liner)
+        if episodes:
+            draw(analysis, "chart_episodes", partial(episode_figure, episodes))
+        else:
+            st.info(
+                "Alguno de tus ETFs no existía en 2020 ni en 2022: no hay ningún episodio "
+                "completo que comparar."
+            )
+    with right:
+        if risk.profile:
+            st.subheader("Todo el periodo")
+            st.caption(texts.PROFILE_HELP)
+            draw(analysis, "chart_profile", partial(profile_figure, risk.profile, episodes))
     coverage_note(risk.volatility)
     explain([], keys=(EPISODE_DRAWDOWNS,))
 
-    st.subheader("Cuánto se mueve")
-    left, right = st.columns(2)
-    metric_card(left, risk.volatility, format_percent(risk.volatility.value, 1))
-    if risk.beta.value is not None:
-        metric_card(right, risk.beta, format_number(risk.beta.value, 2))
-    extra = f"Índice de referencia: {risk.benchmark_name}." if risk.benchmark_name else None
-    if risk.r_squared is not None:
-        extra = (extra or "") + f" R²: {format_number(risk.r_squared, 2)}."
-    explain([risk.volatility, risk.beta], extra)
-
+    with st.container(key="pair_moves"):
+        left, right = st.columns([2, 1], gap="large")
+    with left:
+        st.subheader("Cuánto se mueve")
+        first, second = st.columns(2, gap="large")
+        metric_card(first, risk.volatility, format_percent(risk.volatility.value, 1))
+        if risk.beta.value is not None:
+            metric_card(second, risk.beta, format_number(risk.beta.value, 2))
+        extra = f"Índice de referencia: {risk.benchmark_name}." if risk.benchmark_name else None
+        if risk.r_squared is not None:
+            extra = (extra or "") + f" R²: {format_number(risk.r_squared, 2)}."
+        explain([risk.volatility, risk.beta], extra)
     annualised = report.returns.annualised_return
     if annualised.value is not None:
-        st.subheader("Contexto: rentabilidad pasada")
-        metric_card(st, annualised, format_percent(annualised.value, 1))
-        explain([annualised])
+        with right:
+            st.subheader("Contexto: rentabilidad pasada")
+            metric_card(st, annualised, format_percent(annualised.value, 1))
+            explain([annualised])
 
     with st.expander("Otras medidas técnicas", icon=":material/functions:"):
         st.caption(
